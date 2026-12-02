@@ -1,0 +1,155 @@
+import Dexie, { type Table } from 'dexie';
+
+export type EntidadLocal = 'planta' | 'atencion' | 'planCuidado';
+
+export interface PlantaLocal {
+  id: string;
+  nombre: string;
+  especie: string | null;
+  descripcion: string | null;
+  fotoPortada: string | null;
+  creadoEn: string;
+  actualizadoEn: string;
+  deletedAt: string | null;
+}
+
+export interface AtencionLocal {
+  id: string;
+  plantaId: string;
+  tipoAtencion: string;
+  fecha: string;
+  foto: string | null;
+  notas: string | null;
+  creadoEn: string;
+  actualizadoEn: string;
+  deletedAt: string | null;
+}
+
+export interface PlanCuidadoLocal {
+  id: string;
+  plantaId: string;
+  tipoAtencion: string;
+  frecuenciaDias: number;
+  diasAntelacionAviso: number;
+  actualizadoEn: string;
+  deletedAt: string | null;
+}
+
+export interface CambioLocal {
+  key: string;
+  entidad: EntidadLocal;
+  entidadId: string;
+  op: 'put' | 'delete';
+  payload?: Record<string, unknown>;
+  actualizadoEn: string;
+}
+
+export class MisPlantasDB extends Dexie {
+  plantas!: Table<PlantaLocal, string>;
+  atenciones!: Table<AtencionLocal, string>;
+  cuidados!: Table<PlanCuidadoLocal, string>;
+  outbox!: Table<CambioLocal, string>;
+
+  constructor(name = 'MisPlantasDB') {
+    super(name);
+    this.version(1).stores({
+      plantas: 'id',
+      atenciones: 'id, plantaId',
+      cuidados: 'id, plantaId',
+      outbox: 'key',
+    });
+  }
+}
+
+export async function guardarPlanta(db: MisPlantasDB, planta: PlantaLocal): Promise<void> {
+  await db.plantas.put(planta);
+  await db.outbox.put({
+    key: `planta:${planta.id}`,
+    entidad: 'planta',
+    entidadId: planta.id,
+    op: 'put',
+    payload: planta as unknown as Record<string, unknown>,
+    actualizadoEn: planta.actualizadoEn,
+  });
+}
+
+export async function eliminarPlanta(db: MisPlantasDB, id: string, actualizadoEn: string): Promise<void> {
+  await db.plantas.update(id, { deletedAt: actualizadoEn, actualizadoEn });
+  await db.outbox.put({
+    key: `planta:${id}`,
+    entidad: 'planta',
+    entidadId: id,
+    op: 'delete',
+    actualizadoEn,
+  });
+}
+
+export async function listarPlantas(db: MisPlantasDB): Promise<PlantaLocal[]> {
+  return (await db.plantas.toArray()).filter((p) => !p.deletedAt);
+}
+
+export interface CambioRemoto {
+  id: string;
+  entidad: EntidadLocal;
+  op: 'put' | 'delete';
+  payload?: Record<string, unknown>;
+  actualizadoEn: string;
+}
+
+export async function aplicarCambioLocal(db: MisPlantasDB, c: CambioRemoto): Promise<void> {
+  if (c.entidad === 'planta') {
+    if (c.op === 'delete') {
+      await db.plantas.update(c.id, { deletedAt: c.actualizadoEn, actualizadoEn: c.actualizadoEn });
+    } else {
+      const p = (c.payload ?? {}) as Record<string, unknown>;
+      await db.plantas.put({
+        id: c.id,
+        nombre: (p.nombre as string) ?? '',
+        especie: (p.especie as string) ?? null,
+        descripcion: (p.descripcion as string) ?? null,
+        fotoPortada: (p.fotoPortada as string) ?? null,
+        creadoEn: (p.creadoEn as string) ?? c.actualizadoEn,
+        actualizadoEn: c.actualizadoEn,
+        deletedAt: null,
+      });
+    }
+    return;
+  }
+
+  if (c.entidad === 'atencion') {
+    if (c.op === 'delete') {
+      await db.atenciones.update(c.id, { deletedAt: c.actualizadoEn, actualizadoEn: c.actualizadoEn });
+    } else {
+      const p = (c.payload ?? {}) as Record<string, unknown>;
+      await db.atenciones.put({
+        id: c.id,
+        plantaId: (p.plantaId as string) ?? '',
+        tipoAtencion: (p.tipoAtencion as string) ?? '',
+        fecha: (p.fecha as string) ?? '',
+        foto: (p.foto as string) ?? null,
+        notas: (p.notas as string) ?? null,
+        creadoEn: (p.creadoEn as string) ?? c.actualizadoEn,
+        actualizadoEn: c.actualizadoEn,
+        deletedAt: null,
+      });
+    }
+    return;
+  }
+
+  if (c.entidad === 'planCuidado') {
+    if (c.op === 'delete') {
+      await db.cuidados.update(c.id, { deletedAt: c.actualizadoEn, actualizadoEn: c.actualizadoEn });
+    } else {
+      const p = (c.payload ?? {}) as Record<string, unknown>;
+      await db.cuidados.put({
+        id: c.id,
+        plantaId: (p.plantaId as string) ?? '',
+        tipoAtencion: (p.tipoAtencion as string) ?? '',
+        frecuenciaDias: (p.frecuenciaDias as number) ?? 1,
+        diasAntelacionAviso: (p.diasAntelacionAviso as number) ?? 3,
+        actualizadoEn: c.actualizadoEn,
+        deletedAt: null,
+      });
+    }
+  }
+}
