@@ -6,7 +6,12 @@ import {
   eliminarPlanta,
   listarPlantas,
   aplicarCambioLocal,
+  guardarAtencion,
+  listarAtenciones,
+  reemplazarCuidados,
+  listarCuidados,
   type PlantaLocal,
+  type AtencionLocal,
 } from '../../src/client/store';
 
 let db: MisPlantasDB;
@@ -75,5 +80,72 @@ describe('store local (IndexedDB)', () => {
       actualizadoEn: '2026-12-02T00:00:00.000Z',
     });
     expect(await listarPlantas(db)).toHaveLength(0);
+  });
+});
+
+describe('store local (atenciones y cuidados)', () => {
+  function atencion(id = 'a1', fecha = '2026-12-01T00:00:00.000Z'): AtencionLocal {
+    return {
+      id,
+      plantaId: 'p1',
+      tipoAtencion: 'riego',
+      fecha,
+      foto: null,
+      notas: null,
+      creadoEn: fecha,
+      actualizadoEn: fecha,
+      deletedAt: null,
+    };
+  }
+
+  it('guardarAtencion persiste y encola un cambio en el outbox', async () => {
+    await guardarAtencion(db, atencion());
+    expect(await listarAtenciones(db, 'p1')).toHaveLength(1);
+    const outbox = await db.outbox.toArray();
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0].entidad).toBe('atencion');
+    expect(outbox[0].op).toBe('put');
+  });
+
+  it('listarAtenciones filtra por planta y ordena cronológicamente', async () => {
+    await guardarAtencion(db, atencion('a1', '2026-12-03T00:00:00.000Z'));
+    await guardarAtencion(db, atencion('a2', '2026-12-01T00:00:00.000Z'));
+    await guardarAtencion(db, { ...atencion('a3', '2026-12-02T00:00:00.000Z'), plantaId: 'p2' });
+
+    const lista = await listarAtenciones(db, 'p1');
+    expect(lista.map((a) => a.id)).toEqual(['a2', 'a1']);
+  });
+
+  it('reemplazarCuidados borra los anteriores y crea los nuevos', async () => {
+    await db.cuidados.put({
+      id: 'c1',
+      plantaId: 'p1',
+      tipoAtencion: 'riego',
+      frecuenciaDias: 7,
+      diasAntelacionAviso: 3,
+      actualizadoEn: '2026-12-01T00:00:00.000Z',
+      deletedAt: null,
+    });
+
+    const creados = await reemplazarCuidados(
+      db,
+      'p1',
+      [
+        { tipoAtencion: 'riego', frecuenciaDias: 5, diasAntelacionAviso: 2 },
+        { tipoAtencion: 'poda', frecuenciaDias: 90, diasAntelacionAviso: 3 },
+      ],
+      '2026-12-02T00:00:00.000Z',
+    );
+
+    expect(creados).toHaveLength(2);
+    const vivos = await listarCuidados(db, 'p1');
+    expect(vivos.map((c) => c.tipoAtencion).sort()).toEqual(['poda', 'riego']);
+    expect(vivos.every((c) => c.deletedAt === null)).toBe(true);
+
+    const outbox = await db.outbox.toArray();
+    const deletes = outbox.filter((o) => o.op === 'delete');
+    const puts = outbox.filter((o) => o.op === 'put');
+    expect(deletes.map((o) => o.entidadId)).toEqual(['c1']);
+    expect(puts).toHaveLength(2);
   });
 });

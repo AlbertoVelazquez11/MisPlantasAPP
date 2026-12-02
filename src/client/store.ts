@@ -153,3 +153,83 @@ export async function aplicarCambioLocal(db: MisPlantasDB, c: CambioRemoto): Pro
     }
   }
 }
+
+export async function guardarAtencion(db: MisPlantasDB, atencion: AtencionLocal): Promise<void> {
+  await db.atenciones.put(atencion);
+  await db.outbox.put({
+    key: `atencion:${atencion.id}`,
+    entidad: 'atencion',
+    entidadId: atencion.id,
+    op: 'put',
+    payload: atencion as unknown as Record<string, unknown>,
+    actualizadoEn: atencion.actualizadoEn,
+  });
+}
+
+export async function listarAtenciones(db: MisPlantasDB, plantaId: string): Promise<AtencionLocal[]> {
+  return (await db.atenciones.where('plantaId').equals(plantaId).toArray())
+    .filter((a) => !a.deletedAt)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+
+export interface PlanCuidadoInput {
+  tipoAtencion: string;
+  frecuenciaDias: number;
+  diasAntelacionAviso: number;
+}
+
+function nuevoId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+export async function reemplazarCuidados(
+  db: MisPlantasDB,
+  plantaId: string,
+  nuevos: PlanCuidadoInput[],
+  actualizadoEn: string,
+): Promise<PlanCuidadoLocal[]> {
+  const anteriores = (await db.cuidados.where('plantaId').equals(plantaId).toArray()).filter((c) => !c.deletedAt);
+
+  for (const e of anteriores) {
+    await db.cuidados.update(e.id, { deletedAt: actualizadoEn, actualizadoEn });
+    await db.outbox.put({
+      key: `planCuidado:${e.id}`,
+      entidad: 'planCuidado',
+      entidadId: e.id,
+      op: 'delete',
+      actualizadoEn,
+    });
+  }
+
+  const creados: PlanCuidadoLocal[] = [];
+  for (const n of nuevos) {
+    const plan: PlanCuidadoLocal = {
+      id: nuevoId(),
+      plantaId,
+      tipoAtencion: n.tipoAtencion,
+      frecuenciaDias: n.frecuenciaDias,
+      diasAntelacionAviso: n.diasAntelacionAviso,
+      actualizadoEn,
+      deletedAt: null,
+    };
+    await db.cuidados.put(plan);
+    await db.outbox.put({
+      key: `planCuidado:${plan.id}`,
+      entidad: 'planCuidado',
+      entidadId: plan.id,
+      op: 'put',
+      payload: plan as unknown as Record<string, unknown>,
+      actualizadoEn,
+    });
+    creados.push(plan);
+  }
+
+  return creados;
+}
+
+export async function listarCuidados(db: MisPlantasDB, plantaId: string): Promise<PlanCuidadoLocal[]> {
+  return (await db.cuidados.where('plantaId').equals(plantaId).toArray()).filter((c) => !c.deletedAt);
+}

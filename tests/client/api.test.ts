@@ -1,0 +1,65 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { ApiClient } from '../../src/client/api';
+
+const originalFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  vi.restoreAllMocks();
+});
+
+describe('ApiClient.subirImagen', () => {
+  it('sube el archivo como multipart y devuelve la ruta del server (nunca base64)', async () => {
+    const calls: Array<{ url: string; opts: RequestInit }> = [];
+    globalThis.fetch = (async (url: string, opts: RequestInit) => {
+      calls.push({ url, opts });
+      return new Response(
+        JSON.stringify({ ruta: '/media/plantas/p1/a.jpg', rutaThumb: '/media/plantas/p1/a_thumb.jpg' }),
+        { status: 201, headers: { 'content-type': 'application/json' } },
+      );
+    }) as unknown as typeof fetch;
+
+    const api = new ApiClient();
+    const file = new File(['contenido-de-imagen'], 'foto.jpg', { type: 'image/jpeg' });
+    const res = await api.subirImagen(file);
+
+    expect(calls[0].url).toBe('/api/media');
+    expect(calls[0].opts.method).toBe('POST');
+    expect(calls[0].opts.body).toBeInstanceOf(FormData);
+    expect(res.ruta).toBe('/media/plantas/p1/a.jpg');
+    expect(res.rutaThumb).toBe('/media/plantas/p1/a_thumb.jpg');
+  });
+
+  it('propaga el mensaje de error del server', async () => {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ error: { code: 'MEDIA_TOO_LARGE', message: 'Muy grande' } }), {
+        status: 400,
+        headers: { 'content-type': 'application/json' },
+      })) as unknown as typeof fetch;
+
+    const api = new ApiClient();
+    const file = new File(['x'], 'foto.jpg', { type: 'image/jpeg' });
+    await expect(api.subirImagen(file)).rejects.toThrow('Muy grande');
+  });
+});
+
+describe('ApiClient.sync', () => {
+  it('hace POST /api/sync con el body JSON', async () => {
+    const calls: Array<{ url: string; opts: RequestInit }> = [];
+    globalThis.fetch = (async (url: string, opts: RequestInit) => {
+      calls.push({ url, opts });
+      return new Response(JSON.stringify({ serverTime: '2026-12-02T10:00:00.000Z', changes: [] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }) as unknown as typeof fetch;
+
+    const api = new ApiClient();
+    const res = await api.sync({ dispositivoId: 'dev1', lastSync: null, changes: [] });
+
+    expect(calls[0].url).toBe('/api/sync');
+    expect(calls[0].opts.method).toBe('POST');
+    expect(JSON.parse(calls[0].opts.body as string).dispositivoId).toBe('dev1');
+    expect(res.changes).toEqual([]);
+  });
+});
