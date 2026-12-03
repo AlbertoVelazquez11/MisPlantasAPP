@@ -54,6 +54,22 @@ describe('PlantList', () => {
   it('muestra el estado vacío cuando no hay plantas', () => {
     const wrapper = mount(PlantList, { props: { plants: [] } });
     expect(wrapper.find('.plant-list__empty').exists()).toBe(true);
+    expect(wrapper.find('.plant-list__create').exists()).toBe(false);
+  });
+
+  it('muestra el FAB "Agregar nueva" solo cuando hay plantas', () => {
+    const items: PlantListItem[] = [
+      {
+        planta: planta('p1', 'Monstera', new Date().toISOString()),
+        cuidados: [],
+        atenciones: [] as AtencionLocal[],
+      },
+    ];
+    const wrapper = mount(PlantList, { props: { plants: items } });
+
+    const fab = wrapper.find('.plant-list__create');
+    expect(fab.exists()).toBe(true);
+    expect(fab.text()).toContain('Agregar nueva');
   });
 
   it('emite select al pulsar una planta y create al pulsar nueva', async () => {

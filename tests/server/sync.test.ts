@@ -81,4 +81,35 @@ describe('POST /api/sync', () => {
     const p2 = body.changes.find((c: any) => c.id === 'p2');
     expect(p2.op).toBe('delete');
   });
+
+  it('replica la config entre dispositivos', async () => {
+    await app.inject({
+      method: 'POST',
+      url: '/api/sync',
+      payload: {
+        dispositivoId: 'dev1',
+        lastSync: null,
+        changes: [
+          {
+            id: 'app',
+            entidad: 'config',
+            op: 'put',
+            payload: { id: 'app', nombre: 'Mi Jardín', logo: '/media/logo.png' },
+            actualizadoEn: '2026-12-02T10:00:00.000Z',
+          },
+        ],
+      },
+    });
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/sync',
+      payload: { dispositivoId: 'dev2', lastSync: null, changes: [] },
+    });
+    const body = res.json();
+    const cfg = body.changes.find((c: any) => c.entidad === 'config');
+    expect(cfg).toBeDefined();
+    expect(cfg.payload.nombre).toBe('Mi Jardín');
+    expect(cfg.payload.logo).toBe('/media/logo.png');
+  });
 });

@@ -10,8 +10,12 @@ import {
   listarAtenciones,
   reemplazarCuidados,
   listarCuidados,
+  guardarConfig,
+  obtenerConfig,
+  CONFIG_ID,
   type PlantaLocal,
   type AtencionLocal,
+  type ConfigLocal,
 } from '../../src/client/store';
 
 let db: MisPlantasDB;
@@ -268,5 +272,41 @@ describe('nuevoId fallback', () => {
     } finally {
       crypto.randomUUID = original;
     }
+  });
+});
+
+describe('config local', () => {
+  function config(): ConfigLocal {
+    return {
+      id: CONFIG_ID,
+      nombre: 'Mi Jardín',
+      logo: null,
+      actualizadoEn: '2026-12-02T00:00:00.000Z',
+      deletedAt: null,
+    };
+  }
+
+  it('guardarConfig persiste y encola el cambio en el outbox', async () => {
+    await guardarConfig(db, config());
+
+    expect((await obtenerConfig(db))?.nombre).toBe('Mi Jardín');
+    const outbox = await db.outbox.toArray();
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0].entidad).toBe('config');
+    expect(outbox[0].op).toBe('put');
+  });
+
+  it('aplicarCambioLocal aplica un put remoto de config', async () => {
+    await aplicarCambioLocal(db, {
+      id: CONFIG_ID,
+      entidad: 'config',
+      op: 'put',
+      payload: { id: CONFIG_ID, nombre: 'Mi Jardín', logo: '/media/logo.png' },
+      actualizadoEn: '2026-12-02T00:00:00.000Z',
+    });
+
+    const c = await obtenerConfig(db);
+    expect(c?.nombre).toBe('Mi Jardín');
+    expect(c?.logo).toBe('/media/logo.png');
   });
 });

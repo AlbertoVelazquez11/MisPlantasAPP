@@ -179,4 +179,14 @@ describe('usePlantasStore', () => {
     expect(store.plantas.map((p) => p.nombre).sort()).toEqual(['Local', 'Remota']);
     expect(await db.outbox.count()).toBe(0);
   });
+
+  it('guardarConfig persiste nombre y logo y los recarga en el store', async () => {
+    const store = usePlantasStore();
+    await store.init(db);
+
+    await store.guardarConfig('Mi Jardín', '/media/logo.png');
+
+    expect(store.config?.nombre).toBe('Mi Jardín');
+    expect(store.config?.logo).toBe('/media/logo.png');
+  });
 });
