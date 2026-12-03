@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia';
+import { markRaw } from 'vue';
 import {
   MisPlantasDB,
   guardarPlanta,
@@ -32,7 +33,10 @@ export const usePlantasStore = defineStore('plantas', {
 
   actions: {
     async init(db: MisPlantasDB) {
-      this.db = db;
+      // markRaw keeps Pinia's reactivity from wrapping the Dexie instance,
+      // which would break its transaction lifecycle (most visible under
+      // fake-indexeddb, where a closed transaction throws InvalidStateError).
+      this.db = markRaw(db);
       await this.cargar();
       this.listo = true;
     },

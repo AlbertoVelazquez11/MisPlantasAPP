@@ -63,3 +63,46 @@ describe('ApiClient.sync', () => {
     expect(res.changes).toEqual([]);
   });
 });
+
+describe('ApiClient.suscribirPush', () => {
+  it('hace POST /api/push/subscribe con endpoint y claves', async () => {
+    const calls: Array<{ url: string; opts: RequestInit }> = [];
+    globalThis.fetch = (async (url: string, opts: RequestInit) => {
+      calls.push({ url, opts });
+      return new Response(JSON.stringify({ id: 's1' }), {
+        status: 201,
+        headers: { 'content-type': 'application/json' },
+      });
+    }) as unknown as typeof fetch;
+
+    const api = new ApiClient();
+    const res = await api.suscribirPush({
+      endpoint: 'https://push.example/abc',
+      keys: { p256dh: 'p256dh-key', auth: 'auth-key' },
+      dispositivo: 'Dispositivo A',
+    });
+
+    expect(calls[0].url).toBe('/api/push/subscribe');
+    expect(calls[0].opts.method).toBe('POST');
+    const body = JSON.parse(calls[0].opts.body as string);
+    expect(body).toEqual({
+      endpoint: 'https://push.example/abc',
+      keys: { p256dh: 'p256dh-key', auth: 'auth-key' },
+      dispositivo: 'Dispositivo A',
+    });
+    expect(res).toEqual({ id: 's1' });
+  });
+
+  it('propaga el error del server al fallar la suscripción', async () => {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ error: { message: 'Suscripción rechazada' } }), {
+        status: 400,
+        headers: { 'content-type': 'application/json' },
+      })) as unknown as typeof fetch;
+
+    const api = new ApiClient();
+    await expect(
+      api.suscribirPush({ endpoint: 'https://push.example/abc', keys: { p256dh: 'x', auth: 'y' } }),
+    ).rejects.toThrow('Suscripción push falló (400)');
+  });
+});

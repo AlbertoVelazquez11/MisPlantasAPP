@@ -149,3 +149,124 @@ describe('store local (atenciones y cuidados)', () => {
     expect(puts).toHaveLength(2);
   });
 });
+
+describe('aplicarCambioLocal (atencion y planCuidado)', () => {
+  it('aplica un put remoto de atencion', async () => {
+    await aplicarCambioLocal(db, {
+      id: 'a1',
+      entidad: 'atencion',
+      op: 'put',
+      payload: {
+        id: 'a1',
+        plantaId: 'p1',
+        tipoAtencion: 'riego',
+        fecha: '2026-12-01T00:00:00.000Z',
+        foto: '/media/a.jpg',
+        notas: 'Riego abundante',
+      },
+      actualizadoEn: '2026-12-01T00:00:00.000Z',
+    });
+
+    const a = await db.atenciones.get('a1');
+    expect(a).toMatchObject({
+      id: 'a1',
+      plantaId: 'p1',
+      tipoAtencion: 'riego',
+      foto: '/media/a.jpg',
+      notas: 'Riego abundante',
+      deletedAt: null,
+    });
+  });
+
+  it('aplica un delete remoto de atencion', async () => {
+    await db.atenciones.put({
+      id: 'a1',
+      plantaId: 'p1',
+      tipoAtencion: 'riego',
+      fecha: '2026-12-01T00:00:00.000Z',
+      foto: null,
+      notas: null,
+      creadoEn: '2026-12-01T00:00:00.000Z',
+      actualizadoEn: '2026-12-01T00:00:00.000Z',
+      deletedAt: null,
+    });
+
+    await aplicarCambioLocal(db, {
+      id: 'a1',
+      entidad: 'atencion',
+      op: 'delete',
+      actualizadoEn: '2026-12-02T00:00:00.000Z',
+    });
+
+    const a = await db.atenciones.get('a1');
+    expect(a?.deletedAt).toBe('2026-12-02T00:00:00.000Z');
+  });
+
+  it('aplica un put remoto de planCuidado', async () => {
+    await aplicarCambioLocal(db, {
+      id: 'c1',
+      entidad: 'planCuidado',
+      op: 'put',
+      payload: {
+        id: 'c1',
+        plantaId: 'p1',
+        tipoAtencion: 'riego',
+        frecuenciaDias: 5,
+        diasAntelacionAviso: 2,
+      },
+      actualizadoEn: '2026-12-01T00:00:00.000Z',
+    });
+
+    const c = await db.cuidados.get('c1');
+    expect(c).toMatchObject({
+      id: 'c1',
+      plantaId: 'p1',
+      tipoAtencion: 'riego',
+      frecuenciaDias: 5,
+      diasAntelacionAviso: 2,
+      deletedAt: null,
+    });
+  });
+
+  it('aplica un delete remoto de planCuidado', async () => {
+    await db.cuidados.put({
+      id: 'c1',
+      plantaId: 'p1',
+      tipoAtencion: 'riego',
+      frecuenciaDias: 5,
+      diasAntelacionAviso: 2,
+      actualizadoEn: '2026-12-01T00:00:00.000Z',
+      deletedAt: null,
+    });
+
+    await aplicarCambioLocal(db, {
+      id: 'c1',
+      entidad: 'planCuidado',
+      op: 'delete',
+      actualizadoEn: '2026-12-02T00:00:00.000Z',
+    });
+
+    const c = await db.cuidados.get('c1');
+    expect(c?.deletedAt).toBe('2026-12-02T00:00:00.000Z');
+  });
+});
+
+describe('nuevoId fallback', () => {
+  it('genera un id sin crypto.randomUUID', async () => {
+    const original = crypto.randomUUID;
+    // @ts-expect-error force the fallback branch of nuevoId()
+    crypto.randomUUID = undefined;
+    try {
+      const creados = await reemplazarCuidados(
+        db,
+        'p1',
+        [{ tipoAtencion: 'riego', frecuenciaDias: 7, diasAntelacionAviso: 3 }],
+        '2026-12-02T00:00:00.000Z',
+      );
+      expect(creados).toHaveLength(1);
+      expect(creados[0].id).toBeTruthy();
+    } finally {
+      crypto.randomUUID = original;
+    }
+  });
+});
