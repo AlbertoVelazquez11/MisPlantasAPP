@@ -1,5 +1,7 @@
 # Etapa 1: compilar el cliente PWA (dist/)
 FROM node:22 AS build
+ARG VITE_VAPID_PUBLIC_KEY
+ENV VITE_VAPID_PUBLIC_KEY=$VITE_VAPID_PUBLIC_KEY
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci

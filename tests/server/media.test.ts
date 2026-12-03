@@ -52,4 +52,21 @@ describe('POST /api/media (repositorio de imágenes)', () => {
     expect(res.statusCode).toBe(400);
     expect(res.json().error.code).toBe('MEDIA_UNSUPPORTED');
   });
+
+  it('acepta HEIC y HEIF y devuelve rutas con miniatura de respaldo', async () => {
+    for (const mime of ['image/heic', 'image/heif']) {
+      const boundary = '----misplantas-boundary';
+      const body = multipartBody(boundary, 'foto.heic', mime, Buffer.from('bytes-que-sharp-no-puede-decodificar'));
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/media',
+        headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+        payload: body,
+      });
+      expect(res.statusCode).toBe(201);
+      const json = res.json();
+      expect(json.ruta).toMatch(/^\/media\//);
+      expect(json.rutaThumb).toMatch(/^\/media\//);
+    }
+  });
 });

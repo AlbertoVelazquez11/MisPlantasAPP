@@ -32,6 +32,8 @@ services:
     build:
       context: .
       target: web
+      args:
+        VITE_VAPID_PUBLIC_KEY: ${VITE_VAPID_PUBLIC_KEY:-}
     ports:
       - "127.0.0.1:8080:80"
     volumes:

@@ -215,6 +215,8 @@ export function registerRoutes(app: FastifyInstance, db: DB, mediaDir: string): 
     'image/jpeg': 'jpg',
     'image/png': 'png',
     'image/webp': 'webp',
+    'image/heic': 'heic',
+    'image/heif': 'heif',
   };
 
   app.post('/api/media', async (req, reply) => {
@@ -230,7 +232,13 @@ export function registerRoutes(app: FastifyInstance, db: DB, mediaDir: string): 
     const thumb = `${id}_thumb.jpg`;
 
     await writeFile(join(mediaDir, nombre), buf);
-    await sharp(buf).resize({ width: 400 }).jpeg().toFile(join(mediaDir, thumb));
+    try {
+      await sharp(buf).resize({ width: 400 }).jpeg().toFile(join(mediaDir, thumb));
+    } catch {
+      // sharp may not be able to decode HEIC/HEIF; keep the original bytes as
+      // the thumbnail so the client still has something to render.
+      await writeFile(join(mediaDir, thumb), buf);
+    }
 
     return reply.code(201).send({ ruta: `/media/${nombre}`, rutaThumb: `/media/${thumb}`, sizeBytes: buf.length });
   });

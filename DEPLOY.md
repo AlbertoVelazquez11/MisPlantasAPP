@@ -17,7 +17,9 @@ La app corre en 3 contenedores (`docker compose`):
    VAPID_PUBLIC_KEY=<clave pública>
    VAPID_PRIVATE_KEY=<clave privada>
    VAPID_SUBJECT=mailto:owner@misplantas.local
+   VITE_VAPID_PUBLIC_KEY=<clave pública>
    ```
+   > `VITE_VAPID_PUBLIC_KEY` debe ser **la misma clave pública** que `VAPID_PUBLIC_KEY`; se inyecta en el build del cliente para que `pushManager.subscribe` funcione.
 3. Levantar:
    ```
    docker compose up -d --build

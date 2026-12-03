@@ -32,6 +32,6 @@ async function activar() {
       {{ status === 'subscribing' ? 'Activando…' : 'Activar notificaciones' }}
     </button>
     <p v-if="status === 'subscribed'" class="push-subscribe__ok" aria-live="polite">Notificaciones activadas</p>
-    <p v-if="status === 'error'" class="push-subscribe__error" aria-live="polite">No se pudieron activar las notificaciones</p>
+    <p v-if="status === 'error'" class="push-subscribe__error" aria-live="polite">No se pudieron activar las notificaciones. En iOS, instalá la app desde Safari (Añadir a pantalla de inicio) y permití las notificaciones.</p>
   </div>
 </template>
