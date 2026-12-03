@@ -48,6 +48,12 @@ export class ApiClient implements ApiSync {
     return res.json();
   }
 
+  async obtenerVapidPublicKey(): Promise<{ publicKey: string }> {
+    const res = await fetch(`${this.baseUrl}/push/vapid-public-key`);
+    if (!res.ok) throw new Error(`No se pudo obtener la clave VAPID (${res.status})`);
+    return res.json();
+  }
+
   async suscribirPush(body: PushSubscriptionBody): Promise<unknown> {
     const res = await fetch(`${this.baseUrl}/push/subscribe`, {
       method: 'POST',

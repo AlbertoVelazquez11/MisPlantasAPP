@@ -16,8 +16,18 @@ describe('PushSubscribe', () => {
     expect(wrapper.emitted('subscribed')?.[0]).toEqual(['https://push.example/abc']);
   });
 
-  it('muestra un error si la suscripción falla', async () => {
+  it('muestra el mensaje real del error cuando la suscripción falla', async () => {
     const subscribe = vi.fn().mockRejectedValue(new Error('Permiso denegado'));
+    const wrapper = mount(PushSubscribe, { props: { subscribe } });
+
+    await wrapper.find('button').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('.push-subscribe__error').text()).toBe('Permiso denegado');
+  });
+
+  it('usa el mensaje genérico cuando el error no trae mensaje', async () => {
+    const subscribe = vi.fn().mockRejectedValue('boom');
     const wrapper = mount(PushSubscribe, { props: { subscribe } });
 
     await wrapper.find('button').trigger('click');

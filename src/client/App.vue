@@ -152,8 +152,9 @@ async function sincronizar() {
 
 async function suscribir() {
   const registration = await navigator.serviceWorker.ready;
-  const applicationServerKey = import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '';
-  return suscribirPush(api, registration, applicationServerKey, dispositivoId);
+  const { publicKey } = await api.obtenerVapidPublicKey();
+  if (!publicKey) throw new Error('Clave VAPID no configurada en el servidor.');
+  return suscribirPush(api, registration, publicKey, dispositivoId);
 }
 
 const slideImages = computed<SlideImage[]>(() => {

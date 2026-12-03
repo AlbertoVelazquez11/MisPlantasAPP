@@ -52,3 +52,27 @@ describe('API de suscripciones push', () => {
     expect(res.statusCode).toBe(204);
   });
 });
+
+describe('GET /api/push/vapid-public-key', () => {
+  it('devuelve la clave pública configurada en el servidor', async () => {
+    const original = process.env.VAPID_PUBLIC_KEY;
+    process.env.VAPID_PUBLIC_KEY = 'BPclave-publica';
+    const otra = await buildApp();
+    await otra.ready();
+    try {
+      const res = await otra.inject({ method: 'GET', url: '/api/push/vapid-public-key' });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ publicKey: 'BPclave-publica' });
+    } finally {
+      await otra.close();
+      if (original === undefined) delete process.env.VAPID_PUBLIC_KEY;
+      else process.env.VAPID_PUBLIC_KEY = original;
+    }
+  });
+
+  it('devuelve clave vacía cuando no está configurada', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/push/vapid-public-key' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ publicKey: '' });
+  });
+});

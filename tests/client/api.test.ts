@@ -64,6 +64,35 @@ describe('ApiClient.sync', () => {
   });
 });
 
+describe('ApiClient.obtenerVapidPublicKey', () => {
+  it('hace GET /api/push/vapid-public-key y devuelve la clave', async () => {
+    const calls: Array<{ url: string; opts?: RequestInit }> = [];
+    globalThis.fetch = (async (url: string, opts?: RequestInit) => {
+      calls.push({ url, opts });
+      return new Response(JSON.stringify({ publicKey: 'BPclave-publica' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }) as unknown as typeof fetch;
+
+    const api = new ApiClient();
+    const res = await api.obtenerVapidPublicKey();
+
+    expect(calls[0].url).toBe('/api/push/vapid-public-key');
+    expect(calls[0].opts).toBeUndefined();
+    expect(res).toEqual({ publicKey: 'BPclave-publica' });
+  });
+
+  it('propaga el error del server al fallar la petición', async () => {
+    globalThis.fetch = (async () => new Response(null, { status: 500 })) as unknown as typeof fetch;
+
+    const api = new ApiClient();
+    await expect(api.obtenerVapidPublicKey()).rejects.toThrow(
+      'No se pudo obtener la clave VAPID (500)',
+    );
+  });
+});
+
 describe('ApiClient.suscribirPush', () => {
   it('hace POST /api/push/subscribe con endpoint y claves', async () => {
     const calls: Array<{ url: string; opts: RequestInit }> = [];

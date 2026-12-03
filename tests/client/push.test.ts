@@ -35,4 +35,23 @@ describe('suscribirPush', () => {
     });
     expect(res).toEqual({ endpoint: 'https://push.example/abc' });
   });
+
+  it('recorta espacios en blanco de la clave VAPID antes de decodificarla', async () => {
+    const apiSub = vi.fn().mockResolvedValue({ id: 's1' });
+    const subscribe = vi.fn().mockResolvedValue({
+      endpoint: 'https://push.example/abc',
+      getKey: (name: 'p256dh' | 'auth') =>
+        new TextEncoder().encode(name === 'p256dh' ? 'p256dh-key' : 'auth-key').buffer,
+    });
+
+    await suscribirPush(
+      { subscribe: apiSub },
+      { pushManager: { subscribe } },
+      '  aGVsbG8\n',
+      'Dispositivo A',
+    );
+
+    const applicationServerKey = subscribe.mock.calls[0][0].applicationServerKey as Uint8Array;
+    expect(Buffer.from(applicationServerKey).toString('utf8')).toBe('hello');
+  });
 });

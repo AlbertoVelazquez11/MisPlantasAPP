@@ -55,7 +55,7 @@ export async function suscribirPush(
 ): Promise<{ endpoint: string }> {
   const subscription = await registration.pushManager.subscribe({
     userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(applicationServerKey),
+    applicationServerKey: urlBase64ToUint8Array(applicationServerKey.trim()),
   });
 
   const p256dh = subscription.getKey('p256dh');

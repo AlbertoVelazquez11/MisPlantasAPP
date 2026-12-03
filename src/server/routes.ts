@@ -255,6 +255,8 @@ export function registerRoutes(app: FastifyInstance, db: DB, mediaDir: string): 
     },
   };
 
+  app.get('/api/push/vapid-public-key', async () => ({ publicKey: process.env.VAPID_PUBLIC_KEY ?? '' }));
+
   app.post('/api/push/subscribe', { schema: { body: pushBody } }, async (req, reply) => {
     const b = req.body as any;
     const now = new Date().toISOString();
