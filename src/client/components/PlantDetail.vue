@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import type { PlantaLocal, PlanCuidadoLocal, AtencionLocal } from '../store';
 import type { CuidadoFormValue, TipoAtencion } from '../model';
 import { TIPOS_ATENCION } from '../model';
+import { estadoCuidado, type ColorSemaforo } from '../../domain/semaforo';
 
 const props = defineProps<{
   planta: PlantaLocal;
@@ -29,6 +30,18 @@ const DEFAULTS: Record<TipoAtencion, { frecuenciaDias: number; diasAntelacionAvi
   cambio_tierra: { frecuenciaDias: 30, diasAntelacionAviso: 3 },
   fertilizante: { frecuenciaDias: 14, diasAntelacionAviso: 3 },
   poda: { frecuenciaDias: 90, diasAntelacionAviso: 3 },
+};
+
+const ESTADO_EMOJI: Record<ColorSemaforo, string> = {
+  verde: '✓',
+  amarillo: '⚠️',
+  rojo: '🚨',
+};
+
+const ESTADO_LABEL: Record<ColorSemaforo, string> = {
+  verde: 'Al día',
+  amarillo: 'En aviso',
+  rojo: 'Sin atención',
 };
 
 interface CuidadoItem {
@@ -65,6 +78,30 @@ const picker = reactive({
   frecuenciaDias: 7,
   diasAntelacionAviso: 3,
 });
+
+const expandidos = ref<TipoAtencion[]>([]);
+
+function estaExpandido(tipo: TipoAtencion): boolean {
+  return expandidos.value.includes(tipo);
+}
+
+function alternarExpansion(tipo: TipoAtencion) {
+  expandidos.value = estaExpandido(tipo)
+    ? expandidos.value.filter((t) => t !== tipo)
+    : [...expandidos.value, tipo];
+}
+
+function ultimaAtencionDe(tipo: TipoAtencion): Date {
+  const fechas = props.atenciones
+    .filter((a) => !a.deletedAt && a.tipoAtencion === tipo)
+    .map((a) => new Date(a.fecha).getTime())
+    .sort((a, b) => b - a);
+  return fechas.length > 0 ? new Date(fechas[0]) : new Date(props.planta.creadoEn);
+}
+
+function estadoDe(c: CuidadoItem): ColorSemaforo {
+  return estadoCuidado(ultimaAtencionDe(c.tipo), c.frecuenciaDias, c.diasAntelacionAviso, new Date());
+}
 
 function abrirPicker() {
   const siguiente = tiposRestantes.value[0];
@@ -124,17 +161,50 @@ function formatearFecha(iso: string): string {
     <h2>Cuidados</h2>
     <ul v-if="cuidadosLocales.length" class="cuidados">
       <li v-for="c in cuidadosLocales" :key="c.tipo" class="cuidado-item" :data-tipo="c.tipo">
-        <span class="cuidado-item__tipo">{{ LABELS[c.tipo] }}</span>
-        <label class="form-label">
-          Cada
-          <input type="number" min="1" v-model.number="c.frecuenciaDias" class="form-input cuidado-frecuencia" />
-          días
-        </label>
-        <label class="form-label">
-          Avisar
-          <input type="number" min="0" v-model.number="c.diasAntelacionAviso" class="form-input cuidado-antelacion" />
-          días antes
-        </label>
+        <button
+          class="cuidado-item__header"
+          type="button"
+          :aria-expanded="estaExpandido(c.tipo) ? 'true' : 'false'"
+          @click="alternarExpansion(c.tipo)"
+        >
+          <span class="cuidado-item__tipo">{{ LABELS[c.tipo] }}</span>
+          <span
+            class="cuidado-item__estado"
+            :data-estado="estadoDe(c)"
+            :aria-label="ESTADO_LABEL[estadoDe(c)]"
+            role="img"
+          >{{ ESTADO_EMOJI[estadoDe(c)] }}</span>
+          <span class="cuidado-item__flecha" aria-hidden="true">{{ estaExpandido(c.tipo) ? '▼' : '▶' }}</span>
+        </button>
+
+        <div v-if="estaExpandido(c.tipo)" class="cuidado-item__body">
+          <label class="form-label">
+            Cada
+            <input
+              type="number"
+              min="1"
+              inputmode="numeric"
+              v-model.number="c.frecuenciaDias"
+              class="form-input cuidado-frecuencia"
+              @change="guardarCuidados"
+              @blur="guardarCuidados"
+            />
+            días
+          </label>
+          <label class="form-label">
+            Avisar
+            <input
+              type="number"
+              min="0"
+              inputmode="numeric"
+              v-model.number="c.diasAntelacionAviso"
+              class="form-input cuidado-antelacion"
+              @change="guardarCuidados"
+              @blur="guardarCuidados"
+            />
+            días antes
+          </label>
+        </div>
       </li>
     </ul>
     <p v-else class="cuidados-empty">Sin cuidados configurados.</p>
@@ -154,18 +224,16 @@ function formatearFecha(iso: string): string {
       </select>
       <label class="form-label">
         Cada
-        <input type="number" min="1" v-model.number="picker.frecuenciaDias" class="form-input cuidado-picker__frecuencia" />
+        <input type="number" min="1" inputmode="numeric" v-model.number="picker.frecuenciaDias" class="form-input cuidado-picker__frecuencia" />
         días
       </label>
       <label class="form-label">
         Avisar
-        <input type="number" min="0" v-model.number="picker.diasAntelacionAviso" class="form-input cuidado-picker__antelacion" />
+        <input type="number" min="0" inputmode="numeric" v-model.number="picker.diasAntelacionAviso" class="form-input cuidado-picker__antelacion" />
         días antes
       </label>
       <button class="btn btn-primary cuidado-picker__save" type="button" @click="agregarCuidado">Agregar</button>
     </div>
-
-    <button class="btn btn-primary save-cuidados" type="button" @click="guardarCuidados">Guardar cuidados</button>
 
     <button class="btn btn-primary cariñito-add" type="button" @click="emit('add-cariñito')">+ Cariñito del día</button>
 

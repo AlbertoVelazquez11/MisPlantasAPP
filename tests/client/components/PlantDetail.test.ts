@@ -1,18 +1,29 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount } from '@vue/test-utils';
 import PlantDetail from '../../../src/client/components/PlantDetail.vue';
 import type { PlantaLocal, PlanCuidadoLocal, AtencionLocal } from '../../../src/client/store';
 
-function planta(): PlantaLocal {
+const HOY = new Date('2026-12-02T00:00:00.000Z');
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(HOY);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function planta(creadoEn = '2026-12-01T00:00:00.000Z'): PlantaLocal {
   return {
     id: 'p1',
     nombre: 'Monstera',
     especie: 'Deliciosa',
     descripcion: 'Planta grande',
     fotoPortada: '/media/portada.jpg',
-    creadoEn: '2026-12-01T00:00:00.000Z',
-    actualizadoEn: '2026-12-01T00:00:00.000Z',
+    creadoEn,
+    actualizadoEn: creadoEn,
     deletedAt: null,
   };
 }
@@ -30,7 +41,7 @@ function cuidado(tipoAtencion: string, frecuenciaDias: number, diasAntelacionAvi
 }
 
 describe('PlantDetail', () => {
-  it('muestra datos de la planta y solo los cuidados guardados (no los 4 tipos por defecto)', () => {
+  it('muestra una tarjeta colapsada por cada cuidado guardado, con nombre, estado y flecha ▶', () => {
     const wrapper = mount(PlantDetail, {
       props: { planta: planta(), cuidados: [cuidado('riego', 7, 3)], atenciones: [] },
     });
@@ -38,12 +49,76 @@ describe('PlantDetail', () => {
     expect(wrapper.text()).toContain('Monstera');
     expect(wrapper.text()).toContain('Deliciosa');
     expect(wrapper.text()).toContain('Planta grande');
-    expect(wrapper.findAll('.cuidado-item')).toHaveLength(1);
+
+    const items = wrapper.findAll('.cuidado-item');
+    expect(items).toHaveLength(1);
 
     const riego = wrapper.find('.cuidado-item[data-tipo="riego"]');
     expect(riego.exists()).toBe(true);
+    expect(riego.text()).toContain('Riego');
+    expect(riego.find('.cuidado-item__estado').text()).toBe('✓');
+    expect(riego.find('.cuidado-item__flecha').text()).toBe('▶');
+    expect(riego.find('.cuidado-item__body').exists()).toBe(false);
+    expect(wrapper.find('.save-cuidados').exists()).toBe(false);
+  });
+
+  it('expande al hacer clic, muestra los campos de edición y la flecha ▼', async () => {
+    const wrapper = mount(PlantDetail, {
+      props: { planta: planta(), cuidados: [cuidado('riego', 7, 3)], atenciones: [] },
+    });
+
+    const riego = wrapper.find('.cuidado-item[data-tipo="riego"]');
+    await riego.find('.cuidado-item__header').trigger('click');
+
+    expect(riego.find('.cuidado-item__body').exists()).toBe(true);
     expect((riego.find('.cuidado-frecuencia').element as HTMLInputElement).value).toBe('7');
     expect((riego.find('.cuidado-antelacion').element as HTMLInputElement).value).toBe('3');
+    expect(riego.find('.cuidado-item__flecha').text()).toBe('▼');
+  });
+
+  it('muestra ⚠️ cuando el cuidado está en aviso', () => {
+    const wrapper = mount(PlantDetail, {
+      props: {
+        planta: planta('2026-11-28T00:00:00.000Z'),
+        cuidados: [cuidado('riego', 7, 3)],
+        atenciones: [],
+      },
+    });
+
+    expect(wrapper.find('.cuidado-item__estado').text()).toBe('⚠️');
+  });
+
+  it('muestra 🚨 cuando el cuidado está sin atención (vencido)', () => {
+    const wrapper = mount(PlantDetail, {
+      props: {
+        planta: planta('2026-11-25T00:00:00.000Z'),
+        cuidados: [cuidado('riego', 7, 3)],
+        atenciones: [],
+      },
+    });
+
+    expect(wrapper.find('.cuidado-item__estado').text()).toBe('🚨');
+  });
+
+  it('emite save-cuidados al cambiar un campo (auto-guardado)', async () => {
+    const wrapper = mount(PlantDetail, {
+      props: { planta: planta(), cuidados: [cuidado('riego', 7, 3)], atenciones: [] },
+    });
+
+    const riego = wrapper.find('.cuidado-item[data-tipo="riego"]');
+    await riego.find('.cuidado-item__header').trigger('click');
+    await riego.find('.cuidado-frecuencia').setValue(10);
+    await riego.find('.cuidado-frecuencia').trigger('change');
+
+    const emitted = wrapper.emitted('save-cuidados');
+    expect(emitted).toBeTruthy();
+    const last = emitted![emitted!.length - 1][0] as Array<{
+      tipoAtencion: string;
+      frecuenciaDias: number;
+      diasAntelacionAviso: number;
+    }>;
+    expect(last).toHaveLength(1);
+    expect(last[0]).toMatchObject({ tipoAtencion: 'riego', frecuenciaDias: 10, diasAntelacionAviso: 3 });
   });
 
   it('agrega un cuidado desde el picker y emite save-cuidados con la lista completa', async () => {
@@ -67,24 +142,6 @@ describe('PlantDetail', () => {
     }>;
     expect(emitido).toHaveLength(1);
     expect(emitido[0]).toMatchObject({ tipoAtencion: 'riego', frecuenciaDias: 5, diasAntelacionAviso: 2 });
-  });
-
-  it('emite save-cuidados con las ediciones inline al guardar', async () => {
-    const wrapper = mount(PlantDetail, {
-      props: { planta: planta(), cuidados: [cuidado('riego', 7, 3)], atenciones: [] },
-    });
-
-    const riego = wrapper.find('.cuidado-item[data-tipo="riego"]');
-    await riego.find('.cuidado-frecuencia').setValue(10);
-    await wrapper.find('.save-cuidados').trigger('click');
-
-    const emitido = wrapper.emitted('save-cuidados')?.[0][0] as Array<{
-      tipoAtencion: string;
-      frecuenciaDias: number;
-      diasAntelacionAviso: number;
-    }>;
-    expect(emitido).toHaveLength(1);
-    expect(emitido[0]).toMatchObject({ tipoAtencion: 'riego', frecuenciaDias: 10, diasAntelacionAviso: 3 });
   });
 
   it('emite add-cariñito al pulsar el botón de cariñito del día', async () => {
