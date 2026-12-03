@@ -19,6 +19,7 @@ const emit = defineEmits<{
 
 const nombre = ref(props.nombre);
 const logo = ref<string | null>(props.logo);
+const editandoNombre = ref(false);
 const subiendo = ref(false);
 const error = ref<string | null>(null);
 
@@ -39,66 +40,78 @@ async function onLogoFile(event: Event) {
   try {
     const res = await props.uploadMedia(file);
     logo.value = res.ruta;
-  } catch {
-    error.value = 'No se pudo subir el logo.';
+    emit('save-config', { nombre: nombre.value.trim() || 'MisPlantas', logo: res.ruta });
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'No se pudo subir el logo.';
   } finally {
     subiendo.value = false;
   }
 }
 
-function usarEmoji() {
-  logo.value = null;
+function comenzarEditarNombre() {
   error.value = null;
+  editandoNombre.value = true;
 }
 
-function guardar() {
+function guardarNombre() {
   const value = nombre.value.trim();
   if (!value) {
     error.value = 'El nombre es obligatorio.';
     return;
   }
   emit('save-config', { nombre: value, logo: logo.value });
+  editandoNombre.value = false;
 }
 </script>
 
 <template>
   <section class="config view">
-    <div class="card">
-      <div class="config__logo-preview" aria-hidden="true">
-        <img v-if="esImagen" :src="logo ?? ''" alt="" />
-        <span v-else>{{ logo || '🪴' }}</span>
-      </div>
+    <button class="btn btn-icon config__back" type="button" aria-label="Volver" @click="emit('back')">←</button>
 
-      <div class="form-group">
-        <label class="form-label" for="config-logo">Logo</label>
-        <input
-          id="config-logo"
-          class="form-input config__logo-input"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          @change="onLogoFile"
-        />
-        <button class="btn btn-secondary config__emoji" type="button" @click="usarEmoji">Usar emoji 🪴</button>
+    <div class="card">
+      <div class="config__logo">
+        <div class="config__logo-preview" aria-hidden="true">
+          <img v-if="esImagen" :src="logo ?? ''" alt="" />
+          <span v-else>{{ logo || '🪴' }}</span>
+        </div>
+        <div class="form-group config__logo-field">
+          <label class="form-label" for="config-logo">Logo</label>
+          <input
+            id="config-logo"
+            class="form-input config__logo-input"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+            @change="onLogoFile"
+          />
+        </div>
         <p v-if="subiendo" class="config__uploading">Subiendo logo…</p>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="config-nombre">Nombre de la app</label>
-        <input
-          id="config-nombre"
-          v-model="nombre"
-          class="form-input"
-          type="text"
-          name="nombre"
-          maxlength="100"
-          autocomplete="off"
-          inputmode="text"
-        />
+        <span class="form-label" id="config-nombre-label">Nombre de la app</span>
+        <div v-if="!editandoNombre" class="config__nombre-row">
+          <span class="config__nombre-value">{{ nombre }}</span>
+          <button class="btn btn-icon config__nombre-edit" type="button" aria-label="Editar nombre" @click="comenzarEditarNombre">
+            ✏️
+          </button>
+        </div>
+        <template v-else>
+          <input
+            id="config-nombre"
+            v-model="nombre"
+            class="form-input"
+            type="text"
+            name="nombre"
+            maxlength="100"
+            autocomplete="off"
+            inputmode="text"
+            aria-labelledby="config-nombre-label"
+          />
+          <button class="btn btn-primary config__save-name" type="button" @click="guardarNombre">Guardar nombre</button>
+        </template>
       </div>
 
       <p v-if="error" class="form-error">{{ error }}</p>
-
-      <button class="btn btn-primary btn-block config__save" type="button" @click="guardar">Guardar</button>
     </div>
 
     <div class="card">
@@ -113,7 +126,5 @@ function guardar() {
         {{ syncing ? 'Sincronizando…' : 'Sincronizar ahora' }}
       </button>
     </div>
-
-    <button class="btn btn-ghost config__back" type="button" @click="emit('back')">Volver al inicio</button>
   </section>
 </template>

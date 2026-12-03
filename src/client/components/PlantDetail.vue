@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import type { PlantaLocal, PlanCuidadoLocal, AtencionLocal } from '../store';
-import type { AtencionFormValue, CuidadoFormValue, TipoAtencion } from '../model';
+import type { CuidadoFormValue, TipoAtencion } from '../model';
 import { TIPOS_ATENCION } from '../model';
 
 const props = defineProps<{
   planta: PlantaLocal;
   cuidados: PlanCuidadoLocal[];
   atenciones: AtencionLocal[];
-  uploadMedia?: (file: File) => Promise<{ ruta: string; rutaThumb: string }>;
 }>();
 
 const emit = defineEmits<{
   (e: 'save-cuidados', cuidados: CuidadoFormValue[]): void;
-  (e: 'add-atencion', atencion: AtencionFormValue): void;
+  (e: 'add-cariñito'): void;
+  (e: 'edit-cariñito', atencionId: string): void;
   (e: 'back'): void;
 }>();
 
@@ -31,80 +31,82 @@ const DEFAULTS: Record<TipoAtencion, { frecuenciaDias: number; diasAntelacionAvi
   poda: { frecuenciaDias: 90, diasAntelacionAviso: 3 },
 };
 
-const schedule = reactive<Record<TipoAtencion, { activo: boolean; frecuenciaDias: number; diasAntelacionAviso: number }>>(
-  Object.fromEntries(
-    TIPOS_ATENCION.map((t) => [
-      t,
-      { activo: false, frecuenciaDias: DEFAULTS[t].frecuenciaDias, diasAntelacionAviso: DEFAULTS[t].diasAntelacionAviso },
-    ]),
-  ) as Record<TipoAtencion, { activo: boolean; frecuenciaDias: number; diasAntelacionAviso: number }>,
-);
-
-for (const c of props.cuidados.filter((c) => !c.deletedAt)) {
-  const tipo = c.tipoAtencion as TipoAtencion;
-  if (schedule[tipo]) {
-    schedule[tipo].activo = true;
-    schedule[tipo].frecuenciaDias = c.frecuenciaDias;
-    schedule[tipo].diasAntelacionAviso = c.diasAntelacionAviso;
-  }
+interface CuidadoItem {
+  tipo: TipoAtencion;
+  frecuenciaDias: number;
+  diasAntelacionAviso: number;
 }
 
-const hoy = new Date();
-const hoyYmd = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+const cuidadosLocales = reactive<CuidadoItem[]>([]);
 
-const atencion = reactive({
-  tipoAtencion: 'riego' as TipoAtencion,
-  fecha: hoyYmd,
-  foto: null as string | null,
-  notas: '',
+function sincronizarCuidados() {
+  cuidadosLocales.splice(0, cuidadosLocales.length);
+  for (const c of props.cuidados.filter((c) => !c.deletedAt)) {
+    const tipo = c.tipoAtencion as TipoAtencion;
+    if (TIPOS_ATENCION.includes(tipo)) {
+      cuidadosLocales.push({
+        tipo,
+        frecuenciaDias: c.frecuenciaDias,
+        diasAntelacionAviso: c.diasAntelacionAviso,
+      });
+    }
+  }
+}
+sincronizarCuidados();
+watch(() => props.cuidados, sincronizarCuidados);
+
+const tiposRestantes = computed(() =>
+  TIPOS_ATENCION.filter((tipo) => !cuidadosLocales.some((c) => c.tipo === tipo)),
+);
+
+const pickerAbierto = ref(false);
+const picker = reactive({
+  tipo: 'riego' as TipoAtencion,
+  frecuenciaDias: 7,
+  diasAntelacionAviso: 3,
 });
 
-const errorAtencion = reactive({ texto: '' });
-const subiendoAtencion = reactive({ activo: false });
+function abrirPicker() {
+  const siguiente = tiposRestantes.value[0];
+  if (!siguiente) return;
+  picker.tipo = siguiente;
+  picker.frecuenciaDias = DEFAULTS[siguiente].frecuenciaDias;
+  picker.diasAntelacionAviso = DEFAULTS[siguiente].diasAntelacionAviso;
+  pickerAbierto.value = true;
+}
 
-const historial = computed(() =>
+function listaCuidados(): CuidadoFormValue[] {
+  return cuidadosLocales.map((c) => ({
+    tipoAtencion: c.tipo,
+    frecuenciaDias: c.frecuenciaDias,
+    diasAntelacionAviso: c.diasAntelacionAviso,
+  }));
+}
+
+function agregarCuidado() {
+  if (!picker.tipo) return;
+  cuidadosLocales.push({
+    tipo: picker.tipo,
+    frecuenciaDias: picker.frecuenciaDias,
+    diasAntelacionAviso: picker.diasAntelacionAviso,
+  });
+  pickerAbierto.value = false;
+  emit('save-cuidados', listaCuidados());
+}
+
+function guardarCuidados() {
+  emit('save-cuidados', listaCuidados());
+}
+
+const cariñitos = computed(() =>
   [...props.atenciones.filter((a) => !a.deletedAt)].sort((a, b) => a.fecha.localeCompare(b.fecha)),
 );
 
-function guardarCuidados() {
-  const lista: CuidadoFormValue[] = TIPOS_ATENCION.filter((t) => schedule[t].activo).map((t) => ({
-    tipoAtencion: t,
-    frecuenciaDias: schedule[t].frecuenciaDias,
-    diasAntelacionAviso: schedule[t].diasAntelacionAviso,
-  }));
-  emit('save-cuidados', lista);
-}
-
-async function onFotoAtencion(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) return;
-  if (!props.uploadMedia) {
-    errorAtencion.texto = 'No hay conexión para subir la foto.';
-    return;
-  }
-  subiendoAtencion.activo = true;
-  try {
-    const res = await props.uploadMedia(file);
-    atencion.foto = res.ruta;
-  } catch {
-    errorAtencion.texto = 'No se pudo subir la foto.';
-  } finally {
-    subiendoAtencion.activo = false;
-  }
-}
-
-function registrarAtencion() {
-  errorAtencion.texto = '';
-  const fecha = new Date(`${atencion.fecha}T00:00:00.000Z`).toISOString();
-  emit('add-atencion', {
-    tipoAtencion: atencion.tipoAtencion,
-    fecha,
-    foto: atencion.foto,
-    notas: atencion.notas.trim(),
-  });
-  atencion.notas = '';
-  atencion.foto = null;
+function formatearFecha(iso: string): string {
+  const d = new Date(iso);
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}/${d.getUTCFullYear()}`;
 }
 </script>
 
@@ -119,49 +121,65 @@ function registrarAtencion() {
       <p v-if="planta.descripcion" class="plant-detail__descripcion">{{ planta.descripcion }}</p>
     </header>
 
-    <h2>Calendario de cuidados</h2>
-    <div class="cuidado-row" v-for="tipo in TIPOS_ATENCION" :key="tipo" :data-tipo="tipo">
-      <label class="form-label">
-        <input type="checkbox" v-model="schedule[tipo].activo" />
-        {{ LABELS[tipo] }}
-      </label>
+    <h2>Cuidados</h2>
+    <ul v-if="cuidadosLocales.length" class="cuidados">
+      <li v-for="c in cuidadosLocales" :key="c.tipo" class="cuidado-item" :data-tipo="c.tipo">
+        <span class="cuidado-item__tipo">{{ LABELS[c.tipo] }}</span>
+        <label class="form-label">
+          Cada
+          <input type="number" min="1" v-model.number="c.frecuenciaDias" class="form-input cuidado-frecuencia" />
+          días
+        </label>
+        <label class="form-label">
+          Avisar
+          <input type="number" min="0" v-model.number="c.diasAntelacionAviso" class="form-input cuidado-antelacion" />
+          días antes
+        </label>
+      </li>
+    </ul>
+    <p v-else class="cuidados-empty">Sin cuidados configurados.</p>
+
+    <button
+      v-if="!pickerAbierto && tiposRestantes.length"
+      class="btn btn-secondary agregar-cuidado"
+      type="button"
+      @click="abrirPicker"
+    >
+      Agregar cuidado
+    </button>
+
+    <div v-if="pickerAbierto" class="cuidado-picker">
+      <select v-model="picker.tipo" class="form-select cuidado-picker__tipo">
+        <option v-for="tipo in tiposRestantes" :key="tipo" :value="tipo">{{ LABELS[tipo] }}</option>
+      </select>
       <label class="form-label">
         Cada
-        <input type="number" min="1" v-model.number="schedule[tipo].frecuenciaDias" class="form-input cuidado-frecuencia" />
+        <input type="number" min="1" v-model.number="picker.frecuenciaDias" class="form-input cuidado-picker__frecuencia" />
         días
       </label>
       <label class="form-label">
         Avisar
-        <input type="number" min="0" v-model.number="schedule[tipo].diasAntelacionAviso" class="form-input cuidado-antelacion" />
+        <input type="number" min="0" v-model.number="picker.diasAntelacionAviso" class="form-input cuidado-picker__antelacion" />
         días antes
       </label>
+      <button class="btn btn-primary cuidado-picker__save" type="button" @click="agregarCuidado">Agregar</button>
     </div>
+
     <button class="btn btn-primary save-cuidados" type="button" @click="guardarCuidados">Guardar cuidados</button>
 
-    <h2>Registrar atención</h2>
-    <div class="atencion-form">
-      <select v-model="atencion.tipoAtencion" class="form-select atencion-tipo">
-        <option v-for="tipo in TIPOS_ATENCION" :key="tipo" :value="tipo">{{ LABELS[tipo] }}</option>
-      </select>
-      <input v-model="atencion.fecha" type="date" class="form-input atencion-fecha" />
-      <textarea v-model="atencion.notas" class="form-textarea atencion-notas" placeholder="Notas" maxlength="2000" />
-      <input type="file" accept="image/jpeg,image/png,image/webp" class="form-input atencion-foto" @change="onFotoAtencion" />
-      <p v-if="subiendoAtencion.activo" aria-live="polite">
-        <span class="loading-spinner" aria-hidden="true" /> Subiendo foto…
-      </p>
-      <p v-if="errorAtencion.texto" class="form-error atencion-error">{{ errorAtencion.texto }}</p>
-      <button class="btn btn-primary atencion-submit" type="button" @click="registrarAtencion">Registrar</button>
-    </div>
+    <button class="btn btn-primary cariñito-add" type="button" @click="emit('add-cariñito')">+ Cariñito del día</button>
 
-    <h2>Historial</h2>
-    <ol class="historial">
-      <li v-for="a in historial" :key="a.id" class="historial-item">
-        <span class="historial-tipo">{{ LABELS[a.tipoAtencion as TipoAtencion] ?? a.tipoAtencion }}</span>
-        <time :datetime="a.fecha">{{ a.fecha }}</time>
-        <img v-if="a.foto" :src="a.foto" alt="" />
-        <p v-if="a.notas">{{ a.notas }}</p>
+    <h2>Cariñitos</h2>
+    <ol class="cariñitos">
+      <li v-for="a in cariñitos" :key="a.id" class="cariñito-item">
+        <button class="cariñito-item__main" type="button" @click="emit('edit-cariñito', a.id)">
+          <span class="cariñito-item__tipo">{{ LABELS[a.tipoAtencion as TipoAtencion] ?? a.tipoAtencion }}</span>
+          <time :datetime="a.fecha">{{ formatearFecha(a.fecha) }}</time>
+          <img v-if="a.foto" :src="a.foto" alt="" />
+          <p v-if="a.notas">{{ a.notas }}</p>
+        </button>
       </li>
-      <li v-if="historial.length === 0" class="historial-empty">Sin atenciones registradas.</li>
+      <li v-if="cariñitos.length === 0" class="cariñitos-empty">Sin cariñitos registrados.</li>
     </ol>
   </section>
 </template>

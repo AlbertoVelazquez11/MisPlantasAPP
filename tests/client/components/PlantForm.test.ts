@@ -77,4 +77,28 @@ describe('PlantForm', () => {
     await wrapper.find('button.cancel').trigger('click');
     expect(wrapper.emitted('cancel')).toHaveLength(1);
   });
+
+  it('no muestra Eliminar en modo creación', () => {
+    const wrapper = mount(PlantForm, { props: { initial: null, editing: false, uploadMedia: uploadMedia() } });
+    expect(wrapper.find('.plant-form__danger').exists()).toBe(false);
+  });
+
+  it('muestra Eliminar en modo edición y emite delete tras confirmar', async () => {
+    const wrapper = mount(PlantForm, {
+      props: {
+        initial: { nombre: 'Monstera', especie: '', descripcion: '', fotoPortada: null },
+        editing: true,
+        uploadMedia: uploadMedia(),
+      },
+    });
+
+    const boton = wrapper.find('.plant-form__danger .btn-danger');
+    expect(boton.exists()).toBe(true);
+
+    await boton.trigger('click');
+    expect(wrapper.find('.modal-sheet').exists()).toBe(true);
+
+    await wrapper.find('.modal-sheet .btn-danger').trigger('click');
+    expect(wrapper.emitted('delete')).toHaveLength(1);
+  });
 });

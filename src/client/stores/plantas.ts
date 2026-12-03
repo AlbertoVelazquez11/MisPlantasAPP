@@ -128,6 +128,22 @@ export const usePlantasStore = defineStore('plantas', {
       await guardarAtencion(this.db, atencion);
     },
 
+    async editarAtencion(plantaId: string, atencionId: string, input: AtencionFormValue): Promise<void> {
+      if (!this.db) throw new Error('Store no inicializado');
+      const existente = (await listarAtenciones(this.db, plantaId)).find((a) => a.id === atencionId);
+      if (!existente) throw new Error('Atención no encontrada');
+      const now = new Date().toISOString();
+      const atencion: AtencionLocal = {
+        ...existente,
+        tipoAtencion: input.tipoAtencion,
+        fecha: input.fecha,
+        foto: input.foto,
+        notas: input.notas || null,
+        actualizadoEn: now,
+      };
+      await guardarAtencion(this.db, atencion);
+    },
+
     async guardarCuidados(plantaId: string, cuidados: CuidadoFormValue[]): Promise<void> {
       if (!this.db) throw new Error('Store no inicializado');
       await reemplazarCuidados(this.db, plantaId, cuidados, new Date().toISOString());

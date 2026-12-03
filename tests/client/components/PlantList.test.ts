@@ -51,13 +51,14 @@ describe('PlantList', () => {
     expect(wrapper.text()).toContain('Ficus');
   });
 
-  it('muestra el estado vacío cuando no hay plantas', () => {
+  it('muestra el estado vacío con el CTA "+ Plantita" cuando no hay plantas', () => {
     const wrapper = mount(PlantList, { props: { plants: [] } });
     expect(wrapper.find('.plant-list__empty').exists()).toBe(true);
     expect(wrapper.find('.plant-list__create').exists()).toBe(false);
+    expect(wrapper.find('.plant-list__empty .btn').text()).toContain('+ Plantita');
   });
 
-  it('muestra el FAB "Agregar nueva" solo cuando hay plantas', () => {
+  it('muestra el FAB "+ Plantita" solo cuando hay plantas', () => {
     const items: PlantListItem[] = [
       {
         planta: planta('p1', 'Monstera', new Date().toISOString()),
@@ -69,10 +70,10 @@ describe('PlantList', () => {
 
     const fab = wrapper.find('.plant-list__create');
     expect(fab.exists()).toBe(true);
-    expect(fab.text()).toContain('Agregar nueva');
+    expect(fab.text()).toContain('+ Plantita');
   });
 
-  it('emite select al pulsar una planta y create al pulsar nueva', async () => {
+  it('emite select al pulsar una planta y create al pulsar "+ Plantita"', async () => {
     const items: PlantListItem[] = [
       {
         planta: planta('p1', 'Monstera', new Date().toISOString()),
@@ -87,5 +88,44 @@ describe('PlantList', () => {
 
     await wrapper.find('.plant-list__create').trigger('click');
     expect(wrapper.emitted('create')).toHaveLength(1);
+  });
+
+  it('revela "Editar" al deslizar a la izquierda y emite edit al pulsarlo', async () => {
+    const items: PlantListItem[] = [
+      {
+        planta: planta('p1', 'Monstera', new Date().toISOString()),
+        cuidados: [],
+        atenciones: [] as AtencionLocal[],
+      },
+    ];
+    const wrapper = mount(PlantList, { props: { plants: items } });
+
+    const row = wrapper.find('.plant-list__item');
+    await row.trigger('touchstart', { clientX: 100, clientY: 0 });
+    await row.trigger('touchmove', { clientX: 80, clientY: 0 });
+    await row.trigger('touchend', { clientX: 80 });
+
+    expect(wrapper.find('.plant-list__row').classes()).toContain('is-open');
+
+    await wrapper.find('.plant-list__action').trigger('click');
+    expect(wrapper.emitted('edit')?.[0]).toEqual(['p1']);
+  });
+
+  it('cierra la acción al tocar otra fila', async () => {
+    const items: PlantListItem[] = [
+      { planta: planta('p1', 'Monstera', new Date().toISOString()), cuidados: [], atenciones: [] },
+      { planta: planta('p2', 'Ficus', new Date().toISOString()), cuidados: [], atenciones: [] },
+    ];
+    const wrapper = mount(PlantList, { props: { plants: items } });
+
+    const primera = wrapper.findAll('.plant-list__item')[0];
+    await primera.trigger('touchstart', { clientX: 100, clientY: 0 });
+    await primera.trigger('touchmove', { clientX: 80, clientY: 0 });
+    await primera.trigger('touchend', { clientX: 80 });
+    expect(wrapper.find('.plant-list__row').classes()).toContain('is-open');
+
+    await wrapper.findAll('.plant-list__item')[1].trigger('click');
+    expect(wrapper.find('.plant-list__row').classes()).not.toContain('is-open');
+    expect(wrapper.emitted('select')?.[0]).toEqual(['p2']);
   });
 });

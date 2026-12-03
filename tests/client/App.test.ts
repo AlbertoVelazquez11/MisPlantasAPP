@@ -37,11 +37,12 @@ describe('App', () => {
     expect(wrapper.find('.home__name').exists()).toBe(true);
   });
 
-  it('muestra el engranaje de configuración en la cabecera de plantas', async () => {
+  it('no muestra el engranaje de configuración en la cabecera de plantas', async () => {
     const wrapper = mount(App);
     await wrapper.find('.home__cta').trigger('click');
 
     const headerGear = wrapper.findAll('.app__header .btn-icon').find((b) => b.text() === '⚙️');
-    expect(headerGear).toBeDefined();
+    expect(headerGear).toBeUndefined();
+    expect(wrapper.find('.app__header-spacer').exists()).toBe(true);
   });
 });

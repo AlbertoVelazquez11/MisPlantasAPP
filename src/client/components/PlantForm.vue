@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import ConfirmDialog from './ConfirmDialog.vue';
 import type { PlantFormValues } from '../model';
 
 const props = defineProps<{
   initial?: PlantFormValues | null;
+  editing?: boolean;
   uploadMedia?: (file: File) => Promise<{ ruta: string; rutaThumb: string }>;
 }>();
 
 const emit = defineEmits<{
   (e: 'submit', values: PlantFormValues): void;
   (e: 'cancel'): void;
+  (e: 'delete'): void;
 }>();
 
 const form = reactive<PlantFormValues>({
@@ -21,6 +24,9 @@ const form = reactive<PlantFormValues>({
 
 const error = ref<string | null>(null);
 const subiendo = ref(false);
+const confirmarBorrar = ref(false);
+
+const descripcionBorrar = computed(() => `¿Eliminar "${form.nombre}"? Esta acción no se puede deshacer.`);
 
 async function onFileChange(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -37,8 +43,8 @@ async function onFileChange(event: Event) {
   try {
     const res = await props.uploadMedia(file);
     form.fotoPortada = res.ruta;
-  } catch {
-    error.value = 'No se pudo subir la foto.';
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'No se pudo subir la foto.';
   } finally {
     subiendo.value = false;
   }
@@ -100,7 +106,7 @@ function submit() {
         id="planta-foto"
         class="form-input"
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
         @change="onFileChange"
       />
     </div>
@@ -116,5 +122,19 @@ function submit() {
       <button class="btn btn-primary" type="submit" :disabled="subiendo">Guardar</button>
       <button class="btn btn-secondary cancel" type="button" @click="emit('cancel')">Cancelar</button>
     </div>
+
+    <div v-if="editing" class="plant-form__danger">
+      <button class="btn btn-danger" type="button" @click="confirmarBorrar = true">Eliminar</button>
+    </div>
   </form>
+
+  <ConfirmDialog
+    v-if="confirmarBorrar"
+    titulo="Eliminar planta"
+    :descripcion="descripcionBorrar"
+    texto-boton="Eliminar"
+    clase-boton="danger"
+    @confirm="emit('delete')"
+    @cancel="confirmarBorrar = false"
+  />
 </template>

@@ -3,15 +3,16 @@ import { computed, onMounted, ref } from 'vue';
 import PlantList from './components/PlantList.vue';
 import PlantForm from './components/PlantForm.vue';
 import PlantDetail from './components/PlantDetail.vue';
+import AtencionRegister from './components/AtencionRegister.vue';
 import ImageSlider from './components/ImageSlider.vue';
 import HomeView from './components/HomeView.vue';
 import ConfigView from './components/ConfigView.vue';
-import ConfirmDialog from './components/ConfirmDialog.vue';
 import ToastHost from './components/ToastHost.vue';
 import { useToast } from './composables/useToast';
 import { ApiClient } from './api';
 import { suscribirPush } from './push';
 import { usePlantasStore } from './stores/plantas';
+import type { AtencionLocal } from './store';
 import type { AtencionFormValue, CuidadoFormValue, PlantFormValues, PlantListItem, SlideImage } from './model';
 
 type Vista =
@@ -19,6 +20,7 @@ type Vista =
   | { nombre: 'plantas' }
   | { nombre: 'form'; plantaId: string | null }
   | { nombre: 'detalle'; plantaId: string }
+  | { nombre: 'cariñito'; plantaId: string; atencionId: string | null }
   | { nombre: 'config' };
 
 const store = usePlantasStore();
@@ -28,7 +30,6 @@ const { success, error } = useToast();
 const vista = ref<Vista>({ nombre: 'inicio' });
 const items = ref<PlantListItem[]>([]);
 const itemActual = ref<PlantListItem | null>(null);
-const confirmarEliminar = ref(false);
 const sincronizando = ref(false);
 
 const nombreApp = computed(() => store.config?.nombre ?? 'MisPlantas');
@@ -98,14 +99,9 @@ async function guardarPlanta(values: PlantFormValues) {
   await cargarItems();
 }
 
-function pedirEliminar() {
-  confirmarEliminar.value = true;
-}
-
 async function eliminarPlanta() {
-  if (vista.value.nombre !== 'detalle') return;
+  if (vista.value.nombre !== 'form' || !vista.value.plantaId) return;
   await store.eliminarPlanta(vista.value.plantaId);
-  confirmarEliminar.value = false;
   success('Planta eliminada.');
   vista.value = { nombre: 'plantas' };
   await cargarItems();
@@ -117,10 +113,19 @@ async function guardarCuidados(cuidados: CuidadoFormValue[]) {
   await refrescarDetalle();
 }
 
-async function registrarAtencion(atencion: AtencionFormValue) {
-  if (vista.value.nombre !== 'detalle') return;
-  await store.registrarAtencion(vista.value.plantaId, atencion);
-  await refrescarDetalle();
+async function guardarAtencion(atencion: AtencionFormValue) {
+  if (vista.value.nombre !== 'cariñito') return;
+  const plantaId = vista.value.plantaId;
+  const atencionId = vista.value.atencionId;
+  if (atencionId) {
+    await store.editarAtencion(plantaId, atencionId, atencion);
+    success('Cariñito actualizado.');
+  } else {
+    await store.registrarAtencion(plantaId, atencion);
+    success('Cariñito registrado.');
+  }
+  itemActual.value = await store.itemDe(plantaId);
+  vista.value = { nombre: 'detalle', plantaId };
 }
 
 async function guardarConfig(payload: { nombre: string; logo: string | null }) {
@@ -172,9 +177,9 @@ const formInicial = computed<PlantFormValues | null>(() => {
   return null;
 });
 
-const descripcionEliminar = computed(() => {
-  const item = itemActual.value;
-  return item ? `¿Eliminar "${item.planta.nombre}"? Esta acción no se puede deshacer.` : '';
+const atencionInicial = computed<AtencionLocal | null>(() => {
+  if (vista.value.nombre !== 'cariñito' || !vista.value.atencionId || !itemActual.value) return null;
+  return itemActual.value.atenciones.find((a) => a.id === vista.value.atencionId) ?? null;
 });
 
 onMounted(cargarItems);
@@ -185,7 +190,7 @@ onMounted(cargarItems);
     <header v-if="vista.nombre === 'plantas'" class="app__header">
       <button class="btn btn-icon" type="button" aria-label="Volver al inicio" @click="irInicio">←</button>
       <span class="app__header-title">{{ nombreApp }}</span>
-      <button class="btn btn-icon" type="button" aria-label="Configuración" @click="irConfig">⚙️</button>
+      <span class="app__header-spacer" aria-hidden="true" />
     </header>
 
     <HomeView
@@ -201,14 +206,17 @@ onMounted(cargarItems);
       :plants="items"
       @select="seleccionar"
       @create="crear"
+      @edit="editar"
     />
 
     <PlantForm
       v-else-if="vista.nombre === 'form'"
       :initial="formInicial"
+      :editing="vista.plantaId !== null"
       :upload-media="subirMedia"
       @submit="guardarPlanta"
       @cancel="vista = { nombre: 'plantas' }"
+      @delete="eliminarPlanta"
     />
 
     <template v-else-if="vista.nombre === 'detalle' && itemActual">
@@ -216,9 +224,9 @@ onMounted(cargarItems);
         :planta="itemActual.planta"
         :cuidados="itemActual.cuidados"
         :atenciones="itemActual.atenciones"
-        :upload-media="subirMedia"
         @save-cuidados="guardarCuidados"
-        @add-atencion="registrarAtencion"
+        @add-cariñito="vista = { nombre: 'cariñito', plantaId: itemActual.planta.id, atencionId: null }"
+        @edit-cariñito="(atencionId) => (vista = { nombre: 'cariñito', plantaId: itemActual.planta.id, atencionId })"
         @back="vista = { nombre: 'plantas' }"
       />
 
@@ -226,12 +234,15 @@ onMounted(cargarItems);
         <h2>Evolución</h2>
         <ImageSlider :images="slideImages" />
       </section>
-
-      <div class="app__actions">
-        <button class="btn btn-secondary" type="button" @click="editar(itemActual.planta.id)">Editar</button>
-        <button class="btn btn-danger" type="button" @click="pedirEliminar">Eliminar</button>
-      </div>
     </template>
+
+    <AtencionRegister
+      v-else-if="vista.nombre === 'cariñito'"
+      :initial="atencionInicial"
+      :upload-media="subirMedia"
+      @submit="guardarAtencion"
+      @cancel="vista = { nombre: 'detalle', plantaId: vista.plantaId }"
+    />
 
     <ConfigView
       v-else-if="vista.nombre === 'config'"
@@ -243,16 +254,6 @@ onMounted(cargarItems);
       @save-config="guardarConfig"
       @sync="sincronizar"
       @back="irInicio"
-    />
-
-    <ConfirmDialog
-      v-if="confirmarEliminar && itemActual"
-      titulo="Eliminar planta"
-      :descripcion="descripcionEliminar"
-      texto-boton="Eliminar"
-      clase-boton="danger"
-      @confirm="eliminarPlanta"
-      @cancel="confirmarEliminar = false"
     />
 
     <ToastHost />

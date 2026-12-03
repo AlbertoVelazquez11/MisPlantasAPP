@@ -722,3 +722,224 @@
   height: 100%;
   object-fit: cover;
 }
+
+.config__back {
+  align-self: flex-start;
+}
+
+.config__logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.config__logo-field {
+  width: 100%;
+  align-items: center;
+  text-align: center;
+}
+
+.config__nombre-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.config__nombre-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-base);
+}
+
+.config__save-name {
+  align-self: flex-start;
+}
+
+/* ---- Plant list swipe action ------------------------------------------- */
+.plant-list__row {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+}
+
+.plant-list__action {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--swipe-action-width);
+  border: none;
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  font-weight: var(--font-semibold);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.plant-list__action:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--color-primary-light);
+}
+
+.plant-list__item {
+  position: relative;
+  z-index: var(--z-raised);
+  touch-action: pan-y;
+  transition: transform var(--transition-normal), background-color var(--transition-fast);
+}
+
+.plant-list__row.is-open .plant-list__item {
+  transform: translateX(calc(-1 * var(--swipe-action-width)));
+}
+
+/* ---- Cuidados ------------------------------------------------------------ */
+.cuidados {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cuidado-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.cuidado-item__tipo {
+  font-weight: var(--font-semibold);
+}
+
+.cuidados-empty {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.cuidado-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+/* ---- Cariñitos ----------------------------------------------------------- */
+.cariñito-add {
+  align-self: flex-start;
+}
+
+.cariñitos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cariñito-item__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-3);
+  text-align: left;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: transform var(--transition-fast), background-color var(--transition-fast);
+}
+
+.cariñito-item__main:hover {
+  background: var(--color-surface-alt);
+}
+
+.cariñito-item__main:active {
+  transform: scale(0.98);
+}
+
+.cariñito-item__main:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.cariñito-item__tipo {
+  font-weight: var(--font-semibold);
+}
+
+.cariñito-item__main time {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.cariñito-item__main img {
+  max-height: 160px;
+  border-radius: var(--radius-sm);
+  margin-top: var(--space-2);
+}
+
+.cariñito-item__main p {
+  margin: 0;
+}
+
+.cariñitos-empty {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ---- Full-screen cariñito register ------------------------------------- */
+.atencion-register {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.atencion-register__back {
+  align-self: flex-start;
+}
+
+.atencion-register__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.atencion-register__fecha {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.atencion-register__thumb {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.atencion-register__actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.atencion-register__actions .btn {
+  flex: 1;
+}
+
+/* ---- Plant form danger action ------------------------------------------ */
+.plant-form__danger {
+  display: flex;
+  margin-top: var(--space-2);
+}
