@@ -40,6 +40,19 @@ describe('POST /api/media (repositorio de imágenes)', () => {
     expect(json.rutaThumb).toMatch(/^\/media\//);
   });
 
+  it('acepta archivos mayores a 10MB (límite elevado a 25MB)', async () => {
+    const boundary = '----misplantas-boundary';
+    const over10mb = Buffer.alloc(11 * 1024 * 1024, 0x20);
+    const body = multipartBody(boundary, 'grande.png', 'image/png', over10mb);
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/media',
+      headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload: body,
+    });
+    expect(res.statusCode).toBe(201);
+  });
+
   it('rechaza un tipo de archivo no permitido', async () => {
     const boundary = '----misplantas-boundary';
     const body = multipartBody(boundary, 'nota.txt', 'text/plain', Buffer.from('texto'));

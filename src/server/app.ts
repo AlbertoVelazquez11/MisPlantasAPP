@@ -20,7 +20,7 @@ export async function buildApp(opts: AppOptions = {}): Promise<FastifyInstance> 
   const mediaDir = opts.mediaDir ?? mkdtempSync(join(tmpdir(), 'misplantas-media-'));
   mkdirSync(mediaDir, { recursive: true });
 
-  await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
+  await app.register(multipart, { limits: { fileSize: 25 * 1024 * 1024, files: 1 } });
 
   registerObservability(app);
   registerRoutes(app, db, mediaDir);
