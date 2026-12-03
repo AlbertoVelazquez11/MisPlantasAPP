@@ -23,10 +23,15 @@ async function activar() {
 
 <template>
   <div class="push-subscribe">
-    <button type="button" :disabled="status === 'subscribing'" @click="activar">
+    <button
+      class="btn btn-secondary"
+      type="button"
+      :disabled="status === 'subscribing'"
+      @click="activar"
+    >
       {{ status === 'subscribing' ? 'Activando…' : 'Activar notificaciones' }}
     </button>
-    <p v-if="status === 'subscribed'" class="push-subscribe__ok">Notificaciones activadas</p>
-    <p v-if="status === 'error'" class="push-subscribe__error">No se pudieron activar las notificaciones</p>
+    <p v-if="status === 'subscribed'" class="push-subscribe__ok" aria-live="polite">Notificaciones activadas</p>
+    <p v-if="status === 'error'" class="push-subscribe__error" aria-live="polite">No se pudieron activar las notificaciones</p>
   </div>
 </template>

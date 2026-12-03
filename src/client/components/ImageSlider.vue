@@ -38,7 +38,15 @@ function next() {
     </div>
 
     <div class="image-slider__controls">
-      <button type="button" class="image-slider__prev" :disabled="index === 0" @click="prev">‹</button>
+      <button
+        type="button"
+        class="btn btn-icon image-slider__prev"
+        aria-label="Anterior"
+        :disabled="index === 0"
+        @click="prev"
+      >
+        ‹
+      </button>
       <div class="image-slider__thumbs">
         <button
           v-for="(img, i) in sorted"
@@ -47,6 +55,7 @@ function next() {
           class="image-slider__thumb"
           :class="{ 'is-active': i === index }"
           :data-index="i"
+          :aria-label="img.label ?? `Imagen ${i + 1}`"
           @click="select(i)"
         >
           <img :src="img.rutaThumb" :alt="img.label ?? ''" />
@@ -54,7 +63,8 @@ function next() {
       </div>
       <button
         type="button"
-        class="image-slider__next"
+        class="btn btn-icon image-slider__next"
+        aria-label="Siguiente"
         :disabled="index === sorted.length - 1"
         @click="next"
       >

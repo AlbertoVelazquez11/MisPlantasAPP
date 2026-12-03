@@ -9,10 +9,10 @@ const emit = defineEmits<{
   (e: 'create'): void;
 }>();
 
-const COLORS: Record<ColorSemaforo, string> = {
-  verde: '#2e7d32',
-  amarillo: '#f9a825',
-  rojo: '#c62828',
+const SEMAFORO_LABELS: Record<ColorSemaforo, string> = {
+  verde: 'Verde',
+  amarillo: 'Amarillo',
+  rojo: 'Rojo',
 };
 
 function colorFor(item: PlantListItem): ColorSemaforo {
@@ -36,34 +36,38 @@ const items = computed(() => props.plants.map((item) => ({ ...item, semaforo: co
 
 <template>
   <div class="plant-list">
-    <button class="plant-list__create" type="button" @click="emit('create')">Nueva planta</button>
-
     <ul v-if="items.length" class="plant-list__items">
-      <li
-        v-for="item in items"
-        :key="item.planta.id"
-        class="plant-list__item"
-        @click="emit('select', item.planta.id)"
-      >
-        <span
-          class="plant-list__badge"
-          :data-color="item.semaforo"
-          :style="{ backgroundColor: COLORS[item.semaforo] }"
-          :title="item.semaforo"
-        />
-        <div class="plant-list__info">
-          <strong>{{ item.planta.nombre }}</strong>
-          <span v-if="item.planta.especie">{{ item.planta.especie }}</span>
-        </div>
-        <img
-          v-if="item.planta.fotoPortada"
-          :src="item.planta.fotoPortada"
-          class="plant-list__thumb"
-          alt=""
-        />
+      <li v-for="item in items" :key="item.planta.id">
+        <button class="list-item plant-list__item" type="button" @click="emit('select', item.planta.id)">
+          <span
+            class="plant-list__badge badge-dot"
+            :data-color="item.semaforo"
+            :aria-label="SEMAFORO_LABELS[item.semaforo]"
+            :title="SEMAFORO_LABELS[item.semaforo]"
+          />
+          <span class="list-item__content">
+            <span class="list-item__title">{{ item.planta.nombre }}</span>
+            <span v-if="item.planta.especie" class="list-item__subtitle">{{ item.planta.especie }}</span>
+          </span>
+          <img
+            v-if="item.planta.fotoPortada"
+            :src="item.planta.fotoPortada"
+            class="plant-list__thumb"
+            alt=""
+          />
+        </button>
       </li>
     </ul>
 
-    <p v-else class="plant-list__empty">No hay plantas todavía.</p>
+    <div v-else class="empty-state plant-list__empty">
+      <span class="empty-state__icon" aria-hidden="true">🌱</span>
+      <h2 class="empty-state__title">No hay plantas todavía.</h2>
+      <p class="empty-state__desc">Agregá tu primera planta para empezar a cuidarla.</p>
+      <button class="btn btn-primary" type="button" @click="emit('create')">Agregar nueva</button>
+    </div>
+
+    <button v-if="items.length" class="fab plant-list__create" type="button" @click="emit('create')">
+      Agregar nueva
+    </button>
   </div>
 </template>

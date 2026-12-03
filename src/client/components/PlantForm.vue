@@ -55,33 +55,66 @@ function submit() {
 
 <template>
   <form class="plant-form" @submit.prevent="submit">
-    <label>
-      Nombre
-      <input v-model="form.nombre" name="nombre" type="text" maxlength="100" />
-    </label>
+    <div class="form-group">
+      <label class="form-label" for="planta-nombre">Nombre</label>
+      <input
+        id="planta-nombre"
+        v-model="form.nombre"
+        class="form-input"
+        name="nombre"
+        type="text"
+        maxlength="100"
+        autocomplete="off"
+        inputmode="text"
+      />
+    </div>
 
-    <label>
-      Especie
-      <input v-model="form.especie" name="especie" type="text" maxlength="100" />
-    </label>
+    <div class="form-group">
+      <label class="form-label" for="planta-especie">Especie</label>
+      <input
+        id="planta-especie"
+        v-model="form.especie"
+        class="form-input"
+        name="especie"
+        type="text"
+        maxlength="100"
+        autocomplete="off"
+        inputmode="text"
+      />
+    </div>
 
-    <label>
-      Descripción
-      <textarea v-model="form.descripcion" name="descripcion" maxlength="2000" />
-    </label>
+    <div class="form-group">
+      <label class="form-label" for="planta-descripcion">Descripción</label>
+      <textarea
+        id="planta-descripcion"
+        v-model="form.descripcion"
+        class="form-textarea"
+        name="descripcion"
+        maxlength="2000"
+      />
+    </div>
 
-    <label>
-      Foto de portada
-      <input type="file" accept="image/jpeg,image/png,image/webp" @change="onFileChange" />
-    </label>
-    <p v-if="subiendo" class="plant-form__uploading">Subiendo foto…</p>
+    <div class="form-group">
+      <label class="form-label" for="planta-foto">Foto de portada</label>
+      <input
+        id="planta-foto"
+        class="form-input"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        @change="onFileChange"
+      />
+    </div>
+
+    <p v-if="subiendo" class="plant-form__uploading" aria-live="polite">
+      <span class="loading-spinner" aria-hidden="true" /> Subiendo foto…
+    </p>
     <img v-if="form.fotoPortada" :src="form.fotoPortada" class="plant-form__thumb" alt="Foto de portada" />
 
-    <p v-if="error" class="plant-form__error">{{ error }}</p>
+    <p v-if="error" class="form-error">{{ error }}</p>
 
     <div class="plant-form__actions">
-      <button type="submit" class="submit">Guardar</button>
-      <button type="button" class="cancel" @click="emit('cancel')">Cancelar</button>
+      <button class="btn btn-primary" type="submit" :disabled="subiendo">Guardar</button>
+      <button class="btn btn-secondary cancel" type="button" @click="emit('cancel')">Cancelar</button>
     </div>
   </form>
 </template>

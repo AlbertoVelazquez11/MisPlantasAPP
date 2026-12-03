@@ -4,20 +4,35 @@ import PlantList from './components/PlantList.vue';
 import PlantForm from './components/PlantForm.vue';
 import PlantDetail from './components/PlantDetail.vue';
 import ImageSlider from './components/ImageSlider.vue';
-import PushSubscribe from './components/PushSubscribe.vue';
+import HomeView from './components/HomeView.vue';
+import ConfigView from './components/ConfigView.vue';
+import ConfirmDialog from './components/ConfirmDialog.vue';
+import ToastHost from './components/ToastHost.vue';
+import { useToast } from './composables/useToast';
 import { ApiClient } from './api';
 import { suscribirPush } from './push';
 import { usePlantasStore } from './stores/plantas';
 import type { AtencionFormValue, CuidadoFormValue, PlantFormValues, PlantListItem, SlideImage } from './model';
 
-type Vista = { nombre: 'lista' } | { nombre: 'form'; plantaId: string | null } | { nombre: 'detalle'; plantaId: string };
+type Vista =
+  | { nombre: 'inicio' }
+  | { nombre: 'plantas' }
+  | { nombre: 'form'; plantaId: string | null }
+  | { nombre: 'detalle'; plantaId: string }
+  | { nombre: 'config' };
 
 const store = usePlantasStore();
 const api = new ApiClient();
+const { success, error } = useToast();
 
-const vista = ref<Vista>({ nombre: 'lista' });
+const vista = ref<Vista>({ nombre: 'inicio' });
 const items = ref<PlantListItem[]>([]);
 const itemActual = ref<PlantListItem | null>(null);
+const confirmarEliminar = ref(false);
+const sincronizando = ref(false);
+
+const nombreApp = computed(() => store.config?.nombre ?? 'MisPlantas');
+const logoApp = computed(() => store.config?.logo ?? null);
 
 const dispositivoId = (() => {
   let id = localStorage.getItem('misplantas:dispositivoId');
@@ -42,7 +57,20 @@ async function subirMedia(file: File) {
   return api.subirImagen(file);
 }
 
-async function crear() {
+function irInicio() {
+  vista.value = { nombre: 'inicio' };
+}
+
+function irPlantas() {
+  vista.value = { nombre: 'plantas' };
+  void cargarItems();
+}
+
+function irConfig() {
+  vista.value = { nombre: 'config' };
+}
+
+function crear() {
   vista.value = { nombre: 'form', plantaId: null };
 }
 
@@ -65,13 +93,21 @@ async function guardarPlanta(values: PlantFormValues) {
   } else {
     await store.crearPlanta(values);
   }
-  vista.value = { nombre: 'lista' };
+  success('Planta guardada.');
+  vista.value = { nombre: 'plantas' };
   await cargarItems();
 }
 
-async function eliminarPlanta(plantaId: string) {
-  await store.eliminarPlanta(plantaId);
-  vista.value = { nombre: 'lista' };
+function pedirEliminar() {
+  confirmarEliminar.value = true;
+}
+
+async function eliminarPlanta() {
+  if (vista.value.nombre !== 'detalle') return;
+  await store.eliminarPlanta(vista.value.plantaId);
+  confirmarEliminar.value = false;
+  success('Planta eliminada.');
+  vista.value = { nombre: 'plantas' };
   await cargarItems();
 }
 
@@ -87,9 +123,26 @@ async function registrarAtencion(atencion: AtencionFormValue) {
   await refrescarDetalle();
 }
 
+async function guardarConfig(payload: { nombre: string; logo: string | null }) {
+  try {
+    await store.guardarConfig(payload.nombre, payload.logo);
+    success('Configuración guardada.');
+  } catch {
+    error('No se pudo guardar la configuración.');
+  }
+}
+
 async function sincronizar() {
-  await store.sincronizar(api, dispositivoId);
-  await cargarItems();
+  sincronizando.value = true;
+  try {
+    const res = await store.sincronizar(api, dispositivoId);
+    await cargarItems();
+    success(`Sincronizado: ${res.pushed} subidos, ${res.pulled} recibidos.`);
+  } catch {
+    error('Sin conexión. Conectate a internet e intenta de nuevo.');
+  } finally {
+    sincronizando.value = false;
+  }
 }
 
 async function suscribir() {
@@ -119,15 +172,32 @@ const formInicial = computed<PlantFormValues | null>(() => {
   return null;
 });
 
+const descripcionEliminar = computed(() => {
+  const item = itemActual.value;
+  return item ? `¿Eliminar "${item.planta.nombre}"? Esta acción no se puede deshacer.` : '';
+});
+
 onMounted(cargarItems);
 </script>
 
 <template>
   <main class="app">
-    <h1 class="app__title">MisPlantas</h1>
+    <header v-if="vista.nombre === 'plantas'" class="app__header">
+      <button class="btn btn-icon" type="button" aria-label="Volver al inicio" @click="irInicio">←</button>
+      <span class="app__header-title">{{ nombreApp }}</span>
+      <button class="btn btn-icon" type="button" aria-label="Configuración" @click="irConfig">⚙️</button>
+    </header>
+
+    <HomeView
+      v-if="vista.nombre === 'inicio'"
+      :nombre="nombreApp"
+      :logo="logoApp"
+      @go-plantas="irPlantas"
+      @go-config="irConfig"
+    />
 
     <PlantList
-      v-if="vista.nombre === 'lista'"
+      v-else-if="vista.nombre === 'plantas'"
       :plants="items"
       @select="seleccionar"
       @create="crear"
@@ -138,7 +208,7 @@ onMounted(cargarItems);
       :initial="formInicial"
       :upload-media="subirMedia"
       @submit="guardarPlanta"
-      @cancel="vista = { nombre: 'lista' }"
+      @cancel="vista = { nombre: 'plantas' }"
     />
 
     <template v-else-if="vista.nombre === 'detalle' && itemActual">
@@ -149,7 +219,7 @@ onMounted(cargarItems);
         :upload-media="subirMedia"
         @save-cuidados="guardarCuidados"
         @add-atencion="registrarAtencion"
-        @back="vista = { nombre: 'lista' }"
+        @back="vista = { nombre: 'plantas' }"
       />
 
       <section class="app__evolucion">
@@ -158,14 +228,33 @@ onMounted(cargarItems);
       </section>
 
       <div class="app__actions">
-        <button type="button" @click="editar(itemActual.planta.id)">Editar</button>
-        <button type="button" class="danger" @click="eliminarPlanta(itemActual.planta.id)">Eliminar</button>
+        <button class="btn btn-secondary" type="button" @click="editar(itemActual.planta.id)">Editar</button>
+        <button class="btn btn-danger" type="button" @click="pedirEliminar">Eliminar</button>
       </div>
     </template>
 
-    <footer class="app__footer">
-      <PushSubscribe :subscribe="suscribir" />
-      <button type="button" @click="sincronizar">Sincronizar ahora</button>
-    </footer>
+    <ConfigView
+      v-else-if="vista.nombre === 'config'"
+      :nombre="nombreApp"
+      :logo="logoApp"
+      :upload-media="subirMedia"
+      :subscribe="suscribir"
+      :syncing="sincronizando"
+      @save-config="guardarConfig"
+      @sync="sincronizar"
+      @back="irInicio"
+    />
+
+    <ConfirmDialog
+      v-if="confirmarEliminar && itemActual"
+      titulo="Eliminar planta"
+      :descripcion="descripcionEliminar"
+      texto-boton="Eliminar"
+      clase-boton="danger"
+      @confirm="eliminarPlanta"
+      @cancel="confirmarEliminar = false"
+    />
+
+    <ToastHost />
   </main>
 </template>

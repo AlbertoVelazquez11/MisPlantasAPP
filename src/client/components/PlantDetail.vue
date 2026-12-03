@@ -110,7 +110,7 @@ function registrarAtencion() {
 
 <template>
   <section class="plant-detail">
-    <button class="back" type="button" @click="emit('back')">Volver</button>
+    <button class="btn btn-ghost back" type="button" @click="emit('back')">← Volver</button>
 
     <header class="plant-detail__header">
       <img v-if="planta.fotoPortada" :src="planta.fotoPortada" class="plant-detail__cover" alt="" />
@@ -121,34 +121,36 @@ function registrarAtencion() {
 
     <h2>Calendario de cuidados</h2>
     <div class="cuidado-row" v-for="tipo in TIPOS_ATENCION" :key="tipo" :data-tipo="tipo">
-      <label>
+      <label class="form-label">
         <input type="checkbox" v-model="schedule[tipo].activo" />
         {{ LABELS[tipo] }}
       </label>
-      <label>
+      <label class="form-label">
         Cada
-        <input type="number" min="1" v-model.number="schedule[tipo].frecuenciaDias" class="cuidado-frecuencia" />
+        <input type="number" min="1" v-model.number="schedule[tipo].frecuenciaDias" class="form-input cuidado-frecuencia" />
         días
       </label>
-      <label>
+      <label class="form-label">
         Avisar
-        <input type="number" min="0" v-model.number="schedule[tipo].diasAntelacionAviso" class="cuidado-antelacion" />
+        <input type="number" min="0" v-model.number="schedule[tipo].diasAntelacionAviso" class="form-input cuidado-antelacion" />
         días antes
       </label>
     </div>
-    <button class="save-cuidados" type="button" @click="guardarCuidados">Guardar cuidados</button>
+    <button class="btn btn-primary save-cuidados" type="button" @click="guardarCuidados">Guardar cuidados</button>
 
     <h2>Registrar atención</h2>
     <div class="atencion-form">
-      <select v-model="atencion.tipoAtencion" class="atencion-tipo">
+      <select v-model="atencion.tipoAtencion" class="form-select atencion-tipo">
         <option v-for="tipo in TIPOS_ATENCION" :key="tipo" :value="tipo">{{ LABELS[tipo] }}</option>
       </select>
-      <input v-model="atencion.fecha" type="date" class="atencion-fecha" />
-      <textarea v-model="atencion.notas" class="atencion-notas" placeholder="Notas" maxlength="2000" />
-      <input type="file" accept="image/jpeg,image/png,image/webp" class="atencion-foto" @change="onFotoAtencion" />
-      <p v-if="subiendoAtencion.activo">Subiendo foto…</p>
-      <p v-if="errorAtencion.texto" class="atencion-error">{{ errorAtencion.texto }}</p>
-      <button class="atencion-submit" type="button" @click="registrarAtencion">Registrar</button>
+      <input v-model="atencion.fecha" type="date" class="form-input atencion-fecha" />
+      <textarea v-model="atencion.notas" class="form-textarea atencion-notas" placeholder="Notas" maxlength="2000" />
+      <input type="file" accept="image/jpeg,image/png,image/webp" class="form-input atencion-foto" @change="onFotoAtencion" />
+      <p v-if="subiendoAtencion.activo" aria-live="polite">
+        <span class="loading-spinner" aria-hidden="true" /> Subiendo foto…
+      </p>
+      <p v-if="errorAtencion.texto" class="form-error atencion-error">{{ errorAtencion.texto }}</p>
+      <button class="btn btn-primary atencion-submit" type="button" @click="registrarAtencion">Registrar</button>
     </div>
 
     <h2>Historial</h2>
