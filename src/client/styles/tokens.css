@@ -1,0 +1,141 @@
+/* ============================================================================
+   MisPlantas design tokens — green identity (AdminNegocio design system).
+   Single source of truth for every color, size, radius, spacing, shadow,
+   z-index and transition. No magic values are allowed outside this file.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Palette · light (default) -------------------------------------- */
+  --color-bg: #F2F7F2;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #E2F0E4;
+  --color-surface-raised: #FFFFFF;
+  --gradient-bg: linear-gradient(180deg, var(--color-bg) 0%, var(--color-surface-alt) 100%);
+  --color-border: rgba(47, 111, 63, 0.22);
+  --color-border-strong: rgba(47, 111, 63, 0.45);
+  --color-text: #1E2B20;
+  --color-text-muted: #55665A;
+  --color-text-inverse: #FFFFFF;
+  --color-primary: #2F6F3F;
+  --color-primary-dark: #255A33;
+  --color-primary-light: #D5EADB;
+  --color-primary-text: #FFFFFF;
+  --color-accent: #8FD3B6;
+  --color-accent-dark: #63BD97;
+  --color-accent-light: rgba(143, 211, 182, 0.30);
+  --color-success: #2E7D32;
+  --color-success-bg: rgba(46, 125, 50, 0.12);
+  --color-danger: #C62828;
+  --color-danger-bg: rgba(198, 40, 40, 0.12);
+  --color-warning: #F9A825;
+  --color-warning-bg: rgba(249, 168, 37, 0.12);
+  --color-info: #1A6FB8;
+  --color-info-bg: rgba(26, 111, 184, 0.12);
+  --color-pending: #8A5AC9;
+  --color-pending-bg: rgba(138, 90, 201, 0.14);
+  --color-overlay: rgba(16, 38, 22, 0.50);
+  --color-divider: rgba(47, 111, 63, 0.16);
+  --color-icon-muted: #7A9B83;
+
+  /* ---- Shadows (warm tone, kept identical to the AdminNegocio system) -- */
+  --shadow-sm: 0 1px 2px rgba(176, 118, 44, 0.10), 0 2px 6px rgba(176, 118, 44, 0.08);
+  --shadow-md: 0 1px 2px rgba(176, 118, 44, 0.12), 0 8px 24px rgba(176, 118, 44, 0.14);
+  --shadow-lg: 0 2px 4px rgba(176, 118, 44, 0.12), 0 12px 40px rgba(176, 118, 44, 0.20);
+
+  /* ---- Typography ------------------------------------------------------ */
+  --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --text-xs: 0.75rem;   /* 12 */
+  --text-sm: 0.875rem;  /* 14 */
+  --text-base: 1rem;    /* 16 (min input size to avoid iOS zoom) */
+  --text-lg: 1.125rem;  /* 18 */
+  --text-xl: 1.375rem;  /* 22 */
+  --text-2xl: 1.75rem;  /* 28 */
+  --text-3xl: 2.25rem;  /* 36 */
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+
+  /* ---- Spacing (4px scale) -------------------------------------------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ---- Borders / radii ------------------------------------------------- */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* ---- Elevation (z-index) -------------------------------------------- */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 100;
+  --z-overlay: 200;
+  --z-modal: 300;
+  --z-toast: 400;
+
+  /* ---- Touch targets & safe areas ------------------------------------- */
+  --touch-min: 48px;
+  --touch-lg: 56px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* ---- Transitions ------------------------------------------------------ */
+  --transition-fast: 100ms ease;
+  --transition-normal: 200ms ease;
+  --transition-slow: 350ms ease;
+}
+
+/* ---- Palette · dark ------------------------------------------------------ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --color-bg: #0E1A12;
+    --color-surface: #16251B;
+    --color-surface-alt: #1E3324;
+    --color-surface-raised: #1E3324;
+    --color-border: rgba(143, 211, 182, 0.18);
+    --color-border-strong: rgba(143, 211, 182, 0.32);
+    --color-text: #EAF3EC;
+    --color-text-muted: #A5B8AB;
+    --color-text-inverse: #0E1A12;
+    --color-primary: #4CAF50;
+    --color-primary-dark: #3E9B4F;
+    --color-primary-light: rgba(76, 175, 80, 0.20);
+    --color-primary-text: #0E1A12;
+    --color-accent: #8FD3B6;
+    --color-accent-dark: #63BD97;
+    --color-accent-light: rgba(143, 211, 182, 0.20);
+    --color-success: #6FBF8F;
+    --color-success-bg: rgba(111, 191, 143, 0.15);
+    --color-danger: #E57373;
+    --color-danger-bg: rgba(229, 115, 115, 0.15);
+    --color-warning: #FFB74D;
+    --color-warning-bg: rgba(255, 183, 77, 0.15);
+    --color-info: #60B8FF;
+    --color-info-bg: rgba(96, 184, 255, 0.15);
+    --color-pending: #C4A0E8;
+    --color-pending-bg: rgba(196, 160, 232, 0.15);
+    --color-overlay: rgba(0, 0, 0, 0.70);
+    --color-divider: rgba(143, 211, 182, 0.14);
+    --color-icon-muted: #6E8B7A;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.45);
+    --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.50);
+    --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.45), 0 12px 40px rgba(0, 0, 0, 0.65);
+  }
+}
