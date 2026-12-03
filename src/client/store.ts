@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 
-export type EntidadLocal = 'planta' | 'atencion' | 'planCuidado';
+export type EntidadLocal = 'planta' | 'atencion' | 'planCuidado' | 'config';
 
 export interface PlantaLocal {
   id: string;
@@ -35,6 +35,17 @@ export interface PlanCuidadoLocal {
   deletedAt: string | null;
 }
 
+export interface ConfigLocal {
+  id: string;
+  nombre: string;
+  logo: string | null;
+  actualizadoEn: string;
+  deletedAt: string | null;
+}
+
+/** Fixed id for the single app-config row. */
+export const CONFIG_ID = 'app';
+
 export interface CambioLocal {
   key: string;
   entidad: EntidadLocal;
@@ -48,6 +59,7 @@ export class MisPlantasDB extends Dexie {
   plantas!: Table<PlantaLocal, string>;
   atenciones!: Table<AtencionLocal, string>;
   cuidados!: Table<PlanCuidadoLocal, string>;
+  config!: Table<ConfigLocal, string>;
   outbox!: Table<CambioLocal, string>;
 
   constructor(name = 'MisPlantasDB') {
@@ -56,6 +68,13 @@ export class MisPlantasDB extends Dexie {
       plantas: 'id',
       atenciones: 'id, plantaId',
       cuidados: 'id, plantaId',
+      outbox: 'key',
+    });
+    this.version(2).stores({
+      plantas: 'id',
+      atenciones: 'id, plantaId',
+      cuidados: 'id, plantaId',
+      config: 'id',
       outbox: 'key',
     });
   }
@@ -151,6 +170,23 @@ export async function aplicarCambioLocal(db: MisPlantasDB, c: CambioRemoto): Pro
         deletedAt: null,
       });
     }
+    return;
+  }
+
+  if (c.entidad === 'config') {
+    if (c.op === 'delete') {
+      await db.config.update(c.id, { deletedAt: c.actualizadoEn, actualizadoEn: c.actualizadoEn });
+    } else {
+      const p = (c.payload ?? {}) as Record<string, unknown>;
+      await db.config.put({
+        id: c.id,
+        nombre: (p.nombre as string) ?? 'MisPlantas',
+        logo: (p.logo as string) ?? null,
+        actualizadoEn: c.actualizadoEn,
+        deletedAt: null,
+      });
+    }
+    return;
   }
 }
 
@@ -232,4 +268,22 @@ export async function reemplazarCuidados(
 
 export async function listarCuidados(db: MisPlantasDB, plantaId: string): Promise<PlanCuidadoLocal[]> {
   return (await db.cuidados.where('plantaId').equals(plantaId).toArray()).filter((c) => !c.deletedAt);
+}
+
+export async function obtenerConfig(db: MisPlantasDB): Promise<ConfigLocal | null> {
+  const row = await db.config.get(CONFIG_ID);
+  if (!row || row.deletedAt) return null;
+  return row;
+}
+
+export async function guardarConfig(db: MisPlantasDB, config: ConfigLocal): Promise<void> {
+  await db.config.put(config);
+  await db.outbox.put({
+    key: `config:${config.id}`,
+    entidad: 'config',
+    entidadId: config.id,
+    op: 'put',
+    payload: config as unknown as Record<string, unknown>,
+    actualizadoEn: config.actualizadoEn,
+  });
 }

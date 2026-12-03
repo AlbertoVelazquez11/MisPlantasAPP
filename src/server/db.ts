@@ -48,6 +48,13 @@ export function createDb(dbPath: string): DB {
       dispositivo TEXT,
       creadoEn TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS config (
+      id TEXT PRIMARY KEY,
+      nombre TEXT NOT NULL,
+      logo TEXT,
+      actualizadoEn TEXT NOT NULL,
+      deletedAt TEXT
+    );
     CREATE TABLE IF NOT EXISTS cambios (
       entidad TEXT NOT NULL,
       id TEXT NOT NULL,
@@ -154,6 +161,29 @@ function aplicarAEntidad(db: DB, c: Change): void {
       p.tipoAtencion,
       p.frecuenciaDias,
       p.diasAntelacionAviso ?? 3,
+      c.actualizadoEn,
+    );
+    return;
+  }
+
+  if (c.entidad === 'config') {
+    if (c.op === 'delete') {
+      db.prepare(`UPDATE config SET deletedAt = ?, actualizadoEn = ? WHERE id = ?`).run(c.actualizadoEn, c.actualizadoEn, c.id);
+      return;
+    }
+    const p = (c.payload ?? {}) as Record<string, unknown>;
+    db.prepare(`
+      INSERT INTO config (id, nombre, logo, actualizadoEn, deletedAt)
+      VALUES (?, ?, ?, ?, NULL)
+      ON CONFLICT(id) DO UPDATE SET
+        nombre = excluded.nombre,
+        logo = excluded.logo,
+        actualizadoEn = excluded.actualizadoEn,
+        deletedAt = NULL
+    `).run(
+      c.id,
+      p.nombre ?? 'MisPlantas',
+      p.logo ?? null,
       c.actualizadoEn,
     );
   }

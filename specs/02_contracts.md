@@ -59,6 +59,16 @@ Convenciones: `id` es UUID string; timestamps ISO-8601 (`2026-12-02T14:30:00.000
 | dispositivo | TEXT | nombre/etiqueta |
 | creadoEn | TEXT ISO | |
 
+### `config` (ajustes de la app, sincronizados entre dispositivos)
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| id | TEXT | PK (fijo `app`) |
+| nombre | TEXT | nombre visible de la app (solo UI, no toca el manifest) |
+| logo | TEXT | ruta `/media/…` o `NULL` (emoji por defecto 🪴) |
+| actualizadoEn | TEXT ISO | |
+| deletedAt | TEXT ISO \| NULL | |
+
 ### `syncCursor`
 
 | Campo | Tipo | Notas |
@@ -177,7 +187,7 @@ Base: `/api`
         "required": ["id", "entidad", "op", "actualizadoEn"],
         "properties": {
           "id": { "type": "string" },
-          "entidad": { "enum": ["planta", "planCuidado", "atencion"] },
+          "entidad": { "enum": ["planta", "planCuidado", "atencion", "config"] },
           "op": { "enum": ["put", "delete"] },
           "payload": { "type": "object" },
           "actualizadoEn": { "type": "string", "format": "date-time" }

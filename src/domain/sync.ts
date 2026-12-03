@@ -1,4 +1,4 @@
-export type Entidad = 'planta' | 'planCuidado' | 'atencion';
+export type Entidad = 'planta' | 'planCuidado' | 'atencion' | 'config';
 
 export interface Change {
   id: string;

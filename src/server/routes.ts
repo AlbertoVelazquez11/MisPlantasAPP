@@ -185,7 +185,7 @@ export function registerRoutes(app: FastifyInstance, db: DB, mediaDir: string): 
     additionalProperties: false,
     properties: {
       id: { type: 'string' },
-      entidad: { type: 'string', enum: ['planta', 'planCuidado', 'atencion'] },
+      entidad: { type: 'string', enum: ['planta', 'planCuidado', 'atencion', 'config'] },
       op: { type: 'string', enum: ['put', 'delete'] },
       payload: { type: 'object' },
       actualizadoEn: { type: 'string' },

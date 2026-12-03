@@ -9,9 +9,13 @@ import {
   listarCuidados,
   guardarAtencion,
   reemplazarCuidados,
+  obtenerConfig,
+  guardarConfig,
+  CONFIG_ID,
   type PlantaLocal,
   type AtencionLocal,
   type PlanCuidadoLocal,
+  type ConfigLocal,
 } from '../store';
 import { sincronizar } from '../syncClient';
 import type { ApiSync } from '../syncClient';
@@ -28,6 +32,7 @@ export const usePlantasStore = defineStore('plantas', {
   state: () => ({
     db: null as MisPlantasDB | null,
     plantas: [] as PlantaLocal[],
+    config: null as ConfigLocal | null,
     listo: false,
   }),
 
@@ -38,12 +43,31 @@ export const usePlantasStore = defineStore('plantas', {
       // fake-indexeddb, where a closed transaction throws InvalidStateError).
       this.db = markRaw(db);
       await this.cargar();
+      await this.cargarConfig();
       this.listo = true;
     },
 
     async cargar() {
       if (!this.db) return;
       this.plantas = await listarPlantas(this.db);
+    },
+
+    async cargarConfig() {
+      if (!this.db) return;
+      this.config = await obtenerConfig(this.db);
+    },
+
+    async guardarConfig(nombre: string, logo: string | null): Promise<void> {
+      if (!this.db) throw new Error('Store no inicializado');
+      const config: ConfigLocal = {
+        id: CONFIG_ID,
+        nombre,
+        logo,
+        actualizadoEn: new Date().toISOString(),
+        deletedAt: null,
+      };
+      await guardarConfig(this.db, config);
+      await this.cargarConfig();
     },
 
     async crearPlanta(input: PlantFormValues): Promise<PlantaLocal> {
@@ -133,6 +157,7 @@ export const usePlantasStore = defineStore('plantas', {
       if (!this.db) throw new Error('Store no inicializado');
       const res = await sincronizar(this.db, api, dispositivoId);
       await this.cargar();
+      await this.cargarConfig();
       return res;
     },
   },
