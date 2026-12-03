@@ -8,6 +8,7 @@ export function createDb(dbPath: string): DB {
   if (dbPath !== ':memory:') {
     db.pragma('journal_mode = WAL');
   }
+  db.pragma('busy_timeout = 5000');
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS planta (
