@@ -5,7 +5,6 @@ import PlantForm from './components/PlantForm.vue';
 import PlantDetail from './components/PlantDetail.vue';
 import AtencionRegister from './components/AtencionRegister.vue';
 import ImageSlider from './components/ImageSlider.vue';
-import TabBar from './components/TabBar.vue';
 import FotoImg from './components/FotoImg.vue';
 import ConfigView from './components/ConfigView.vue';
 import ToastHost from './components/ToastHost.vue';
@@ -113,11 +112,6 @@ function irPlantas() {
 
 function irConfig() {
   vista.value = { nombre: 'config' };
-}
-
-function irA(destino: 'plantas' | 'config') {
-  if (destino === 'plantas') irPlantas();
-  else irConfig();
 }
 
 async function cuidadoRapido(plantaId: string, tipoAtencion: TipoAtencion) {
@@ -264,6 +258,7 @@ onUnmounted(() => {
         <template v-else>{{ logoApp || '🪴' }}</template>
       </span>
       <h1 class="app__header-title">{{ nombreApp }}</h1>
+      <button class="btn btn-icon app__gear" type="button" aria-label="Configuración" @click="irConfig">⚙️</button>
     </header>
 
     <p v-if="sinConexion && vista.nombre === 'plantas'" class="app__offline" role="status">
@@ -327,8 +322,6 @@ onUnmounted(() => {
       @sync="sincronizarEnSegundoPlano(true)"
       @back="irPlantas"
     />
-
-    <TabBar v-if="vista.nombre === 'plantas' || vista.nombre === 'config'" :activa="vista.nombre" @go="irA" />
 
     <ToastHost />
   </main>

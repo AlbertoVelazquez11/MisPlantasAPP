@@ -167,7 +167,7 @@ const resumen = computed(() => {
       <button class="btn btn-primary" type="button" @click="emit('create')">+ Plantita</button>
     </div>
 
-    <button v-if="items.length" class="fab plant-list__create" type="button" @click="emit('create')">
+    <button v-if="items.length" class="btn btn-primary btn-block plant-list__create" type="button" @click="emit('create')">
       + Plantita
     </button>
   </div>

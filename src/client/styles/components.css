@@ -997,7 +997,7 @@
   white-space: nowrap;
 }
 
-/* ---- Header and tab bar -------------------------------------------------- */
+/* ---- Header -------------------------------------------------- */
 .app__header {
   display: flex;
   align-items: center;
@@ -1027,42 +1027,6 @@
   border-radius: var(--radius-md);
   background: var(--color-warning-bg);
   font-size: var(--text-sm);
-}
-
-.tabbar {
-  position: sticky;
-  bottom: 0;
-  z-index: var(--z-sticky);
-  display: flex;
-  gap: var(--space-2);
-  margin-top: auto;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-md);
-}
-
-.tabbar__item {
-  flex: 1;
-  min-height: var(--touch-min);
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: transparent;
-  color: var(--color-text-muted);
-  font: inherit;
-  font-weight: var(--font-semibold);
-  cursor: pointer;
-}
-
-.tabbar__item[aria-current='page'] {
-  background: var(--color-primary-light);
-  color: var(--color-text);
-}
-
-/* The floating button sits above the tab bar. */
-.fab.plant-list__create {
-  bottom: calc(var(--touch-lg) + var(--space-10) + var(--safe-bottom));
 }
 
 /* ---- Plant cards --------------------------------------------------------- */
@@ -1216,7 +1180,18 @@
   gap: var(--space-3);
 }
 
-/* Toasts float above the tab bar. */
-.toast-container {
-  bottom: calc(var(--touch-lg) + var(--space-8) + var(--safe-bottom));
+.app__gear {
+  opacity: 0.6;
 }
+
+/* The add button is part of the page flow, so it never covers a plant. */
+.app .plant-list {
+  flex: 1;
+  padding-bottom: 0;
+}
+
+.plant-list__create {
+  flex: none;
+  margin-top: auto;
+}
+

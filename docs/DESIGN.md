@@ -38,9 +38,9 @@ One file, layers consumed by `base.css` (reset + iOS shell) and
   `plantas | form | detalle | cariñito | config`, no router library.
 - **iOS-style fixed body**: `body` is fixed, `#app` scrolls (safe-area aware),
   so browser chrome doesn't bounce the layout.
-- Opens on the plant list (logo + app name); bottom `TabBar`: Plantas / Ajustes.
+- Opens on the plant list (logo + app name); settings via a subtle gear in the top-right corner.
 - Plant list: cards sorted by urgency with a plain-language status, one-tap
-  "mark done" (with undo), FAB "+ Plantita".
+  "mark done" (with undo), "+ Plantita" button in the page flow.
 - Detail: collapsible care accordion with auto-save (commit `c6f1b5c`).
 - Config: logo upload/emoji, app name, push subscribe, "Sincronizar ahora".
 - Destructive actions confirm via bottom-sheet modal (`ConfirmDialog.vue`);

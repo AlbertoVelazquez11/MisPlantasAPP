@@ -125,7 +125,7 @@
 ### 2.2 Navegación
 
 - MisPlantas navega por **estado de vista** en `App.vue` (`vista: plantas | form | detalle | cariñito | config`), sin router.
-- La app abre en la lista de plantas (sin pantalla de inicio). `TabBar` inferior: **Plantas** / **Ajustes**.
+- La app abre en la lista de plantas (sin pantalla de inicio). Ajustes se abre con un engranaje discreto en la esquina superior derecha; "+ Plantita" va en el flujo de la lista (no flota).
 - **Registro en un toque**: "Marcar … hecho" (lista) y "Hecho hoy" (detalle) registran el cuidado con toast **Deshacer** (6s), sin formulario.
 - Sincronización automática al abrir, tras cada cambio, al volver a primer plano y al recuperar la red. Las fotos se guardan primero en IndexedDB (máx. 1600px, JPEG).
 - Referencia (a evaluar si crece): AdminNegocio usa hash router con lazy-loading y ciclo de montaje con `cleanup()`; es el patrón a adoptar si MisPlantas suma muchas vistas.
@@ -157,7 +157,6 @@
 | Vue component | Props/Eventos | Clases base |
 |---|---|---|
 | `App` | shell + estado de vista | `.app`, `.view`, `.app__header` (sin footer global) |
-| `TabBar` | `activa` → `go` | `.tabbar` |
 | `PhotoPicker` | `id`, `src`, `busy` → `change` | `.photo-picker` |
 | `FotoImg` | `src` (ruta o `local:`) | `.foto-faltante` si no está disponible |
 | `ConfigView` | `nombre`, `logo`, `uploadMedia`, `subscribe` → `save-config`/`sync`/`back` | `.card`, `.form-*`, `.btn-*`, embebe `PushSubscribe` |
