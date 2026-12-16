@@ -1,7 +1,7 @@
 # 01 — Arquitectura
 
 > App: **PWA MisPlantas** — administración y cuidados de plantas de casa.
-> Fase 1 (SDD). Documento de arquitectura, pendiente de aprobación.
+> Fase 1 (SDD). Documento de arquitectura — **aprobado** (2026-12-15).
 
 ## Resumen
 
@@ -21,7 +21,7 @@ PWA **offline-first** para registrar plantas (foto portada + datos descriptivos)
 | Backend | Node 20 + Fastify + TypeScript | Mismo lenguaje que el front; validación por JSON Schema (contratos). |
 | Base de datos | SQLite (`better-sqlite3`, WAL) | Monousuario + homelab: un archivo, backup trivial, sin contenedor extra. |
 | Imágenes | Filesystem + `sharp` (thumbnails) | Repositorio de archivos en disco; la BD solo guarda la ruta. **Nunca base64.** |
-| Push | `web-push` (VAPID) + cron diario | El server calcula el semáforo y notifica. |
+| Push | `web-push` (VAPID) + cron diario | El contenedor `cron` calcula el semáforo y notifica. |
 | Hosting | Docker Compose en homelab (Debian 12) + Tailscale Serve | Acceso privado con HTTPS, sin port-forwarding. |
 
 ## Componentes
@@ -36,7 +36,8 @@ flowchart LR
   end
   subgraph Homelab["Homelab (Docker + Tailscale)"]
     NGINX["nginx — estáticos PWA + /media + proxy /api"]
-    API["Fastify API — REST + sync + push + cron"]
+    API["Fastify API — REST + sync + push"]
+    CRON["cron — semáforo diario + push"]
     SQLITE["SQLite (WAL)"]
     MEDIA["Volumen /data/media — imágenes + thumbs"]
   end
@@ -45,7 +46,8 @@ flowchart LR
   Dexie -- "sync (REST)" --> NGINX --> API
   API --> SQLITE
   API --> MEDIA
-  SW -- "web push" --> API
+  CRON --> SQLITE
+  CRON -- "web push" --> SW
 ```
 
 ## Flujo de datos

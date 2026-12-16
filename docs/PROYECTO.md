@@ -21,7 +21,9 @@ PWA offline-first (Vue 3) para el cuidado de plantas de casa: registro de planta
 - Respaldos documentados de SQLite y carpeta de media
 
 ## Pendiente
-- Confirmar el despliegue en producción en el homelab (DEPLOY.md documenta los pasos; no hay evidencia en el repo de que esté corriendo) — por confirmar
+- Confirmar el despliegue en producción en el homelab (DEPLOY.md documenta los pasos; en curso de verificación con la última versión) — en curso
 - Diagnóstico de fotos por IA (reservado en /evals para el futuro según specs/03_acceptance_criteria.md)
-- Aprobar el documento de arquitectura (specs/01_architecture.md, marcado "pendiente de aprobación") — por confirmar
-- Integrar al repositorio el reporte del rediseño (REPORT.md está sin trackear en git)
+
+## Historial de decisiones
+- 2026-12-15: documento de arquitectura (specs/01_architecture.md) aprobado; diagrama corregido para mostrar el cron como contenedor separado.
+- 2026-12-15: REPORT.md integrado al repositorio (commit 4bc755a).
