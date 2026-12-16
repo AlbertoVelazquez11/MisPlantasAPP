@@ -4,6 +4,7 @@ import {
   MisPlantasDB,
   guardarPlanta,
   eliminarPlanta,
+  eliminarAtencion,
   listarPlantas,
   listarAtenciones,
   listarCuidados,
@@ -18,7 +19,8 @@ import {
   type ConfigLocal,
 } from '../store';
 import { sincronizar } from '../syncClient';
-import type { ApiSync } from '../syncClient';
+import type { ApiSync, ResultadoSync } from '../syncClient';
+import { usarFotosDB } from '../fotos';
 import type { AtencionFormValue, CuidadoFormValue, PlantFormValues, PlantListItem } from '../model';
 
 function nuevoId(): string {
@@ -42,6 +44,7 @@ export const usePlantasStore = defineStore('plantas', {
       // which would break its transaction lifecycle (most visible under
       // fake-indexeddb, where a closed transaction throws InvalidStateError).
       this.db = markRaw(db);
+      usarFotosDB(this.db);
       await this.cargar();
       await this.cargarConfig();
       this.listo = true;
@@ -111,7 +114,7 @@ export const usePlantasStore = defineStore('plantas', {
       await this.cargar();
     },
 
-    async registrarAtencion(plantaId: string, input: AtencionFormValue): Promise<void> {
+    async registrarAtencion(plantaId: string, input: AtencionFormValue): Promise<string> {
       if (!this.db) throw new Error('Store no inicializado');
       const now = new Date().toISOString();
       const atencion: AtencionLocal = {
@@ -126,6 +129,12 @@ export const usePlantasStore = defineStore('plantas', {
         deletedAt: null,
       };
       await guardarAtencion(this.db, atencion);
+      return atencion.id;
+    },
+
+    async eliminarAtencion(atencionId: string): Promise<void> {
+      if (!this.db) throw new Error('Store no inicializado');
+      await eliminarAtencion(this.db, atencionId, new Date().toISOString());
     },
 
     async editarAtencion(plantaId: string, atencionId: string, input: AtencionFormValue): Promise<void> {
@@ -169,7 +178,7 @@ export const usePlantasStore = defineStore('plantas', {
       return { planta, cuidados, atenciones };
     },
 
-    async sincronizar(api: ApiSync, dispositivoId: string): Promise<{ pushed: number; pulled: number }> {
+    async sincronizar(api: ApiSync, dispositivoId: string): Promise<ResultadoSync> {
       if (!this.db) throw new Error('Store no inicializado');
       const res = await sincronizar(this.db, api, dispositivoId);
       await this.cargar();

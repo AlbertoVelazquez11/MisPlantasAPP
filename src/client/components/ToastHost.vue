@@ -15,6 +15,9 @@ const { toasts, dismiss } = useToast();
     >
       <span aria-hidden="true">{{ t.kind === 'success' ? '✓' : t.kind === 'error' ? '⚠️' : 'ℹ️' }}</span>
       <span>{{ t.message }}</span>
+      <button v-if="t.action" class="btn btn-sm toast__action" type="button" @click.stop="t.action.run()">
+        {{ t.action.label }}
+      </button>
     </div>
   </div>
 </template>

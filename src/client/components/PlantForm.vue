@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import ConfirmDialog from './ConfirmDialog.vue';
+import PhotoPicker from './PhotoPicker.vue';
 import type { PlantFormValues } from '../model';
 
 const props = defineProps<{
@@ -35,7 +36,7 @@ async function onFileChange(event: Event) {
   error.value = null;
 
   if (!props.uploadMedia) {
-    error.value = 'No hay conexión para subir la foto.';
+    error.value = 'No se puede guardar la foto.';
     return;
   }
 
@@ -44,7 +45,7 @@ async function onFileChange(event: Event) {
     const res = await props.uploadMedia(file);
     form.fotoPortada = res.ruta;
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'No se pudo subir la foto.';
+    error.value = e instanceof Error ? e.message : 'No se pudo guardar la foto.';
   } finally {
     subiendo.value = false;
   }
@@ -60,7 +61,11 @@ function submit() {
 </script>
 
 <template>
-  <form class="plant-form" @submit.prevent="submit">
+  <form class="plant-form view-enter" @submit.prevent="submit">
+    <h1>{{ editing ? 'Editar planta' : 'Nueva planta' }}</h1>
+
+    <PhotoPicker id="planta-foto" :src="form.fotoPortada" :busy="subiendo" @change="onFileChange" />
+
     <div class="form-group">
       <label class="form-label" for="planta-nombre">Nombre</label>
       <input
@@ -72,11 +77,12 @@ function submit() {
         maxlength="100"
         autocomplete="off"
         inputmode="text"
+        placeholder="Ej. Monstera de la sala"
       />
     </div>
 
     <div class="form-group">
-      <label class="form-label" for="planta-especie">Especie</label>
+      <label class="form-label" for="planta-especie">Especie (opcional)</label>
       <input
         id="planta-especie"
         v-model="form.especie"
@@ -90,7 +96,7 @@ function submit() {
     </div>
 
     <div class="form-group">
-      <label class="form-label" for="planta-descripcion">Descripción</label>
+      <label class="form-label" for="planta-descripcion">Notas (opcional)</label>
       <textarea
         id="planta-descripcion"
         v-model="form.descripcion"
@@ -99,22 +105,6 @@ function submit() {
         maxlength="2000"
       />
     </div>
-
-    <div class="form-group">
-      <label class="form-label" for="planta-foto">Foto de portada</label>
-      <input
-        id="planta-foto"
-        class="form-input"
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-        @change="onFileChange"
-      />
-    </div>
-
-    <p v-if="subiendo" class="plant-form__uploading" aria-live="polite">
-      <span class="loading-spinner" aria-hidden="true" /> Subiendo foto…
-    </p>
-    <img v-if="form.fotoPortada" :src="form.fotoPortada" class="plant-form__thumb" alt="Foto de portada" />
 
     <p v-if="error" class="form-error">{{ error }}</p>
 

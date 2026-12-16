@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import PushSubscribe from './PushSubscribe.vue';
+import FotoImg from './FotoImg.vue';
+import { esFoto } from '../fotos';
 
 const props = defineProps<{
   nombre: string;
@@ -23,7 +25,7 @@ const editandoNombre = ref(false);
 const subiendo = ref(false);
 const error = ref<string | null>(null);
 
-const esImagen = computed(() => !!logo.value && logo.value.startsWith('/'));
+const esImagen = computed(() => esFoto(logo.value));
 
 async function onLogoFile(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -32,7 +34,7 @@ async function onLogoFile(event: Event) {
   error.value = null;
 
   if (!props.uploadMedia) {
-    error.value = 'No hay conexión para subir el logo.';
+    error.value = 'No se puede guardar el logo.';
     return;
   }
 
@@ -42,7 +44,7 @@ async function onLogoFile(event: Event) {
     logo.value = res.ruta;
     emit('save-config', { nombre: nombre.value.trim() || 'MisPlantas', logo: res.ruta });
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'No se pudo subir el logo.';
+    error.value = e instanceof Error ? e.message : 'No se pudo guardar el logo.';
   } finally {
     subiendo.value = false;
   }
@@ -65,26 +67,29 @@ function guardarNombre() {
 </script>
 
 <template>
-  <section class="config view">
-    <button class="btn btn-icon config__back" type="button" aria-label="Volver" @click="emit('back')">←</button>
+  <section class="config view view-enter">
+    <header class="config__header">
+      <button class="btn btn-icon config__back" type="button" aria-label="Volver" @click="emit('back')">←</button>
+      <h1>Ajustes</h1>
+    </header>
 
     <div class="card">
       <div class="config__logo">
         <div class="config__logo-preview" aria-hidden="true">
-          <img v-if="esImagen" :src="logo ?? ''" alt="" />
+          <FotoImg v-if="esImagen" :src="logo ?? ''" />
           <span v-else>{{ logo || '🪴' }}</span>
         </div>
         <div class="form-group config__logo-field">
-          <label class="form-label" for="config-logo">Logo</label>
+          <label class="btn btn-secondary" for="config-logo">📷 Cambiar logo</label>
           <input
             id="config-logo"
-            class="form-input config__logo-input"
+            class="visually-hidden config__logo-input"
             type="file"
             accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
             @change="onLogoFile"
           />
         </div>
-        <p v-if="subiendo" class="config__uploading">Subiendo logo…</p>
+        <p v-if="subiendo" class="config__uploading">Guardando logo…</p>
       </div>
 
       <div class="form-group">
@@ -121,7 +126,7 @@ function guardarNombre() {
 
     <div class="card">
       <h2 class="card-title">Sincronización</h2>
-      <p class="config__hint">Tus cambios se sincronizan entre dispositivos.</p>
+      <p class="config__hint">Se sincroniza solo al abrir la app y al recuperar la conexión.</p>
       <button class="btn btn-secondary btn-block config__sync" type="button" :disabled="syncing" @click="emit('sync')">
         {{ syncing ? 'Sincronizando…' : 'Sincronizar ahora' }}
       </button>

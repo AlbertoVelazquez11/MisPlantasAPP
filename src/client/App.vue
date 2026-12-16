@@ -1,22 +1,24 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import PlantList from './components/PlantList.vue';
 import PlantForm from './components/PlantForm.vue';
 import PlantDetail from './components/PlantDetail.vue';
 import AtencionRegister from './components/AtencionRegister.vue';
 import ImageSlider from './components/ImageSlider.vue';
-import HomeView from './components/HomeView.vue';
+import TabBar from './components/TabBar.vue';
+import FotoImg from './components/FotoImg.vue';
 import ConfigView from './components/ConfigView.vue';
 import ToastHost from './components/ToastHost.vue';
 import { useToast } from './composables/useToast';
 import { ApiClient } from './api';
 import { suscribirPush } from './push';
+import { cachearRemotas, esFoto, guardarFoto } from './fotos';
+import { LABELS, hoyIso } from './cuidado';
 import { usePlantasStore } from './stores/plantas';
 import type { AtencionLocal } from './store';
-import type { AtencionFormValue, CuidadoFormValue, PlantFormValues, PlantListItem, SlideImage } from './model';
+import type { AtencionFormValue, CuidadoFormValue, PlantFormValues, PlantListItem, SlideImage, TipoAtencion } from './model';
 
 type Vista =
-  | { nombre: 'inicio' }
   | { nombre: 'plantas' }
   | { nombre: 'form'; plantaId: string | null }
   | { nombre: 'detalle'; plantaId: string }
@@ -25,12 +27,14 @@ type Vista =
 
 const store = usePlantasStore();
 const api = new ApiClient();
-const { success, error } = useToast();
+const { success, error, info, undoable } = useToast();
 
-const vista = ref<Vista>({ nombre: 'inicio' });
+const vista = ref<Vista>({ nombre: 'plantas' });
 const items = ref<PlantListItem[]>([]);
 const itemActual = ref<PlantListItem | null>(null);
 const sincronizando = ref(false);
+const sinConexion = ref(false);
+let otraPasada = false;
 
 const nombreApp = computed(() => store.config?.nombre ?? 'MisPlantas');
 const logoApp = computed(() => store.config?.logo ?? null);
@@ -54,12 +58,52 @@ async function refrescarDetalle() {
   }
 }
 
+// Photos are saved on the device first; sync uploads them.
 async function subirMedia(file: File) {
-  return api.subirImagen(file);
+  const ruta = await guardarFoto(file);
+  return { ruta, rutaThumb: ruta };
 }
 
-function irInicio() {
-  vista.value = { nombre: 'inicio' };
+async function refrescar() {
+  await cargarItems();
+  await refrescarDetalle();
+}
+
+/** Runs one sync at a time; a request made meanwhile triggers one more pass. */
+async function sincronizarEnSegundoPlano(manual = false) {
+  if (!store.db) return;
+  if (sincronizando.value) {
+    otraPasada = true;
+    return;
+  }
+  sincronizando.value = true;
+  try {
+    do {
+      otraPasada = false;
+      const res = await store.sincronizar(api, dispositivoId);
+      sinConexion.value = false;
+      await refrescar();
+      if (res.retenidos) error('El servidor rechazó una foto. Cámbiala y vuelve a guardar.');
+      else if (manual) success('Todo sincronizado.');
+    } while (otraPasada);
+    await cachearRemotas(store.db);
+  } catch (e) {
+    sinConexion.value = true;
+    if (manual) {
+      error(
+        e instanceof TypeError
+          ? 'Sin conexión con el servidor. Tus cambios están guardados y se enviarán después.'
+          : 'El servidor devolvió un error. Tus cambios siguen guardados en este dispositivo.',
+      );
+    }
+  } finally {
+    sincronizando.value = false;
+  }
+}
+
+async function cambioLocal() {
+  await refrescar();
+  void sincronizarEnSegundoPlano();
 }
 
 function irPlantas() {
@@ -69,6 +113,21 @@ function irPlantas() {
 
 function irConfig() {
   vista.value = { nombre: 'config' };
+}
+
+function irA(destino: 'plantas' | 'config') {
+  if (destino === 'plantas') irPlantas();
+  else irConfig();
+}
+
+async function cuidadoRapido(plantaId: string, tipoAtencion: TipoAtencion) {
+  const id = await store.registrarAtencion(plantaId, { tipoAtencion, fecha: hoyIso(), foto: null, notas: '' });
+  undoable(`${LABELS[tipoAtencion]} registrado.`, async () => {
+    await store.eliminarAtencion(id);
+    await cambioLocal();
+    info('Registro deshecho.');
+  });
+  await cambioLocal();
 }
 
 function crear() {
@@ -96,7 +155,7 @@ async function guardarPlanta(values: PlantFormValues) {
   }
   success('Planta guardada.');
   vista.value = { nombre: 'plantas' };
-  await cargarItems();
+  await cambioLocal();
 }
 
 async function eliminarPlanta() {
@@ -104,13 +163,13 @@ async function eliminarPlanta() {
   await store.eliminarPlanta(vista.value.plantaId);
   success('Planta eliminada.');
   vista.value = { nombre: 'plantas' };
-  await cargarItems();
+  await cambioLocal();
 }
 
 async function guardarCuidados(cuidados: CuidadoFormValue[]) {
   if (vista.value.nombre !== 'detalle') return;
   await store.guardarCuidados(vista.value.plantaId, cuidados);
-  await refrescarDetalle();
+  await cambioLocal();
 }
 
 async function guardarAtencion(atencion: AtencionFormValue) {
@@ -126,27 +185,16 @@ async function guardarAtencion(atencion: AtencionFormValue) {
   }
   itemActual.value = await store.itemDe(plantaId);
   vista.value = { nombre: 'detalle', plantaId };
+  await cambioLocal();
 }
 
 async function guardarConfig(payload: { nombre: string; logo: string | null }) {
   try {
     await store.guardarConfig(payload.nombre, payload.logo);
     success('Configuración guardada.');
+    void sincronizarEnSegundoPlano();
   } catch {
     error('No se pudo guardar la configuración.');
-  }
-}
-
-async function sincronizar() {
-  sincronizando.value = true;
-  try {
-    const res = await store.sincronizar(api, dispositivoId);
-    await cargarItems();
-    success(`Sincronizado: ${res.pushed} subidos, ${res.pulled} recibidos.`);
-  } catch {
-    error('Sin conexión. Conectate a internet e intenta de nuevo.');
-  } finally {
-    sincronizando.value = false;
   }
 }
 
@@ -183,31 +231,52 @@ const atencionInicial = computed<AtencionLocal | null>(() => {
   return itemActual.value.atenciones.find((a) => a.id === vista.value.atencionId) ?? null;
 });
 
-onMounted(cargarItems);
+// The store loads from IndexedDB asynchronously, after the first render.
+watch(
+  () => store.listo,
+  () => {
+    void cargarItems();
+    void sincronizarEnSegundoPlano();
+  },
+);
+
+function alVolver() {
+  if (document.visibilityState === 'visible') void sincronizarEnSegundoPlano();
+}
+
+onMounted(() => {
+  void cargarItems();
+  window.addEventListener('online', alVolver);
+  document.addEventListener('visibilitychange', alVolver);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('online', alVolver);
+  document.removeEventListener('visibilitychange', alVolver);
+});
 </script>
 
 <template>
   <main class="app">
     <header v-if="vista.nombre === 'plantas'" class="app__header">
-      <button class="btn btn-icon" type="button" aria-label="Volver al inicio" @click="irInicio">←</button>
-      <span class="app__header-title">{{ nombreApp }}</span>
-      <span class="app__header-spacer" aria-hidden="true" />
+      <span class="app__logo" aria-hidden="true">
+        <FotoImg v-if="esFoto(logoApp)" :src="logoApp ?? ''" />
+        <template v-else>{{ logoApp || '🪴' }}</template>
+      </span>
+      <h1 class="app__header-title">{{ nombreApp }}</h1>
     </header>
 
-    <HomeView
-      v-if="vista.nombre === 'inicio'"
-      :nombre="nombreApp"
-      :logo="logoApp"
-      @go-plantas="irPlantas"
-      @go-config="irConfig"
-    />
+    <p v-if="sinConexion && vista.nombre === 'plantas'" class="app__offline" role="status">
+      Sin conexión con el servidor. Tus cambios se guardan aquí y se enviarán después.
+    </p>
 
     <PlantList
-      v-else-if="vista.nombre === 'plantas'"
+      v-if="vista.nombre === 'plantas'"
       :plants="items"
       @select="seleccionar"
       @create="crear"
       @edit="editar"
+      @care="cuidadoRapido"
     />
 
     <PlantForm
@@ -228,10 +297,12 @@ onMounted(cargarItems);
         @save-cuidados="guardarCuidados"
         @add-cariñito="vista = { nombre: 'cariñito', plantaId: itemActual.planta.id, atencionId: null }"
         @edit-cariñito="(atencionId) => (vista = { nombre: 'cariñito', plantaId: itemActual.planta.id, atencionId })"
-        @back="vista = { nombre: 'plantas' }"
+        @back="irPlantas"
+        @edit="editar(itemActual.planta.id)"
+        @care="(tipo) => cuidadoRapido(itemActual!.planta.id, tipo)"
       />
 
-      <section class="app__evolucion">
+      <section v-if="slideImages.length" class="app__evolucion">
         <h2>Evolución</h2>
         <ImageSlider :images="slideImages" />
       </section>
@@ -253,9 +324,11 @@ onMounted(cargarItems);
       :subscribe="suscribir"
       :syncing="sincronizando"
       @save-config="guardarConfig"
-      @sync="sincronizar"
-      @back="irInicio"
+      @sync="sincronizarEnSegundoPlano(true)"
+      @back="irPlantas"
     />
+
+    <TabBar v-if="vista.nombre === 'plantas' || vista.nombre === 'config'" :activa="vista.nombre" @go="irA" />
 
     <ToastHost />
   </main>

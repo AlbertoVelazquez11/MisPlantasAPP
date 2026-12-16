@@ -15,4 +15,7 @@ app.use(createPinia());
 const store = usePlantasStore();
 store.init(new MisPlantasDB());
 
+// Ask the browser not to evict photos that are still waiting to be uploaded.
+void navigator.storage?.persist?.();
+
 app.mount('#app');

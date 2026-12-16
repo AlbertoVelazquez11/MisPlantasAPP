@@ -3,6 +3,8 @@ import { reactive, ref } from 'vue';
 import type { AtencionLocal } from '../store';
 import type { AtencionFormValue, TipoAtencion } from '../model';
 import { TIPOS_ATENCION } from '../model';
+import { LABELS } from '../cuidado';
+import PhotoPicker from './PhotoPicker.vue';
 
 const props = defineProps<{
   initial: AtencionLocal | null;
@@ -13,13 +15,6 @@ const emit = defineEmits<{
   (e: 'submit', atencion: AtencionFormValue): void;
   (e: 'cancel'): void;
 }>();
-
-const LABELS: Record<TipoAtencion, string> = {
-  riego: 'Riego',
-  cambio_tierra: 'Cambio de tierra',
-  fertilizante: 'Fertilizante',
-  poda: 'Poda',
-};
 
 function toYmd(iso: string): string {
   const d = new Date(iso);
@@ -48,7 +43,7 @@ async function onFoto(event: Event) {
   error.value = null;
 
   if (!props.uploadMedia) {
-    error.value = 'No hay conexión para subir la foto.';
+    error.value = 'No se puede guardar la foto.';
     return;
   }
 
@@ -57,7 +52,7 @@ async function onFoto(event: Event) {
     const res = await props.uploadMedia(file);
     form.foto = res.ruta;
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'No se pudo subir la foto.';
+    error.value = e instanceof Error ? e.message : 'No se pudo guardar la foto.';
   } finally {
     subiendo.value = false;
   }
@@ -79,7 +74,7 @@ function submit() {
 </script>
 
 <template>
-  <section class="atencion-register view">
+  <section class="atencion-register view view-enter">
     <button class="btn btn-icon atencion-register__back" type="button" aria-label="Volver" @click="emit('cancel')">←</button>
     <h1>{{ initial ? 'Editar cariñito' : 'Cariñito del día' }}</h1>
 
@@ -113,18 +108,8 @@ function submit() {
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="cariñito-foto">Foto</label>
-        <input
-          id="cariñito-foto"
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-          class="form-input"
-          @change="onFoto"
-        />
-        <p v-if="subiendo" aria-live="polite">
-          <span class="loading-spinner" aria-hidden="true" /> Subiendo foto…
-        </p>
-        <img v-if="form.foto" :src="form.foto" class="atencion-register__thumb" alt="Foto del cariñito" />
+        <span class="form-label">Foto (opcional)</span>
+        <PhotoPicker id="cariñito-foto" :src="form.foto" :busy="subiendo" @change="onFoto" />
       </div>
 
       <p v-if="error" class="form-error">{{ error }}</p>

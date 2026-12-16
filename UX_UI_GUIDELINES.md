@@ -124,7 +124,10 @@
 
 ### 2.2 Navegación
 
-- MisPlantas navega por **estado de vista** en `App.vue` (`vista: inicio | plantas | form | detalle | config`), sin router.
+- MisPlantas navega por **estado de vista** en `App.vue` (`vista: plantas | form | detalle | cariñito | config`), sin router.
+- La app abre en la lista de plantas (sin pantalla de inicio). `TabBar` inferior: **Plantas** / **Ajustes**.
+- **Registro en un toque**: "Marcar … hecho" (lista) y "Hecho hoy" (detalle) registran el cuidado con toast **Deshacer** (6s), sin formulario.
+- Sincronización automática al abrir, tras cada cambio, al volver a primer plano y al recuperar la red. Las fotos se guardan primero en IndexedDB (máx. 1600px, JPEG).
 - Referencia (a evaluar si crece): AdminNegocio usa hash router con lazy-loading y ciclo de montaje con `cleanup()`; es el patrón a adoptar si MisPlantas suma muchas vistas.
 
 ### 2.3 Safe-areas
@@ -154,7 +157,9 @@
 | Vue component | Props/Eventos | Clases base |
 |---|---|---|
 | `App` | shell + estado de vista | `.app`, `.view`, `.app__header` (sin footer global) |
-| `HomeView` | `nombre`, `logo` → `go-plantas`/`go-config` | `.home`, `.btn-primary` (CTA) + `.btn-icon` (gear) |
+| `TabBar` | `activa` → `go` | `.tabbar` |
+| `PhotoPicker` | `id`, `src`, `busy` → `change` | `.photo-picker` |
+| `FotoImg` | `src` (ruta o `local:`) | `.foto-faltante` si no está disponible |
 | `ConfigView` | `nombre`, `logo`, `uploadMedia`, `subscribe` → `save-config`/`sync`/`back` | `.card`, `.form-*`, `.btn-*`, embebe `PushSubscribe` |
 | `PlantList` | `plants` → `select`/`create` | `.list-item` + `.badge` (semáforo) + `.empty-state` + `.fab` ("Agregar nueva") |
 | `PlantForm` | `initial`, `uploadMedia` → `submit`/`cancel` | `.form-group`/`.form-input`/`.form-error` + `.btn-primary`/`.btn-secondary` |
@@ -167,7 +172,7 @@
 ### 2.5 Gestos (a adoptar)
 
 - AdminNegocio implementa swipe-to-delete (`js/gestures.js`): umbral 10px, auto-revela >40% del botón (default 80px), cierra >20px a la derecha o tap fuera; `touchmove` con `passive: false`; `touch-action: pan-y`.
-- MisPlantas **no tiene gestos aún**; si se agrega swipe (ej. eliminar planta), seguir este patrón.
+- MisPlantas tiene swipe para "Editar" en la lista y swipe entre fotos en `ImageSlider`; si se agrega swipe (ej. eliminar planta), seguir este patrón.
 
 ---
 

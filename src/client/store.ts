@@ -55,12 +55,21 @@ export interface CambioLocal {
   actualizadoEn: string;
 }
 
+export interface FotoLocal {
+  ref: string;
+  bytes: ArrayBuffer;
+  tipo: string;
+  /** Server route once uploaded; '' while pending. */
+  remota: string;
+}
+
 export class MisPlantasDB extends Dexie {
   plantas!: Table<PlantaLocal, string>;
   atenciones!: Table<AtencionLocal, string>;
   cuidados!: Table<PlanCuidadoLocal, string>;
   config!: Table<ConfigLocal, string>;
   outbox!: Table<CambioLocal, string>;
+  fotos!: Table<FotoLocal, string>;
 
   constructor(name = 'MisPlantasDB') {
     super(name);
@@ -77,6 +86,7 @@ export class MisPlantasDB extends Dexie {
       config: 'id',
       outbox: 'key',
     });
+    this.version(3).stores({ fotos: 'ref, remota' });
   }
 }
 
@@ -200,6 +210,11 @@ export async function guardarAtencion(db: MisPlantasDB, atencion: AtencionLocal)
     payload: atencion as unknown as Record<string, unknown>,
     actualizadoEn: atencion.actualizadoEn,
   });
+}
+
+export async function eliminarAtencion(db: MisPlantasDB, id: string, actualizadoEn: string): Promise<void> {
+  await db.atenciones.update(id, { deletedAt: actualizadoEn, actualizadoEn });
+  await db.outbox.put({ key: `atencion:${id}`, entidad: 'atencion', entidadId: id, op: 'delete', actualizadoEn });
 }
 
 export async function listarAtenciones(db: MisPlantasDB, plantaId: string): Promise<AtencionLocal[]> {

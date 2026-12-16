@@ -21,9 +21,14 @@ PWA offline-first (Vue 3) para el cuidado de plantas de casa: registro de planta
 - Respaldos documentados de SQLite y carpeta de media
 
 ## Pendiente
-- Confirmar el despliegue en producción en el homelab (DEPLOY.md documenta los pasos; en curso de verificación con la última versión) — en curso
 - Diagnóstico de fotos por IA (reservado en /evals para el futuro según specs/03_acceptance_criteria.md)
+- Corregir carga/guardado de fotos con error "Load failed" y media offline-first — especificado en odd/tasks/fotos-media-offline.md
+- Mejorar look and feel general y comodidad de uso — resumen y dirección en docs/DESIGN.md
 
 ## Historial de decisiones
+- 2026-12-16: causa de "Load failed": producción sigue en 84af7c7 (nginx limita a 1 MB), pese al registro anterior de despliegue. Fotos offline-first y rediseño de uso implementados en local; pendientes de desplegar.
+- 2026-12-15: despliegue de la última versión (9b4797d) confirmado en producción por el dueño.
+- 2026-12-15: comando de respaldo de DEPLOY.md corregido (la imagen api no incluye sqlite3; se usa better-sqlite3).
+- 2026-12-15: bug de fotos "Load failed" investigado y documentado (odd/tasks/fotos-media-offline.md); resumen de diseño creado (docs/DESIGN.md).
 - 2026-12-15: documento de arquitectura (specs/01_architecture.md) aprobado; diagrama corregido para mostrar el cron como contenedor separado.
 - 2026-12-15: REPORT.md integrado al repositorio (commit 4bc755a).

@@ -9,40 +9,22 @@ beforeEach(() => {
 });
 
 describe('App', () => {
-  it('arranca en la pantalla de inicio con logo y nombre', () => {
+  it('arranca en la lista de plantas con logo, nombre y barra inferior', () => {
     const wrapper = mount(App);
 
-    expect(wrapper.find('.home__name').text()).toBe('MisPlantas');
-    expect(wrapper.find('.home__logo').text()).toContain('🪴');
-    expect(wrapper.find('.home__cta').text()).toContain('Mis Plantas');
-  });
-
-  it('navega de inicio a plantas y muestra el estado vacío', async () => {
-    const wrapper = mount(App);
-
-    await wrapper.find('.home__cta').trigger('click');
-
-    expect(wrapper.find('.plant-list').exists()).toBe(true);
+    expect(wrapper.find('.app__header-title').text()).toBe('MisPlantas');
+    expect(wrapper.find('.app__logo').text()).toContain('🪴');
     expect(wrapper.find('.plant-list__empty').exists()).toBe(true);
+    expect(wrapper.find('.tabbar__plantas').attributes('aria-current')).toBe('page');
   });
 
-  it('navega de inicio a config y vuelve al inicio', async () => {
+  it('navega a ajustes y vuelve a las plantas', async () => {
     const wrapper = mount(App);
 
-    await wrapper.find('.home__gear').trigger('click');
-    expect(wrapper.find('.config').exists()).toBe(true);
+    await wrapper.find('.tabbar__config').trigger('click');
     expect(wrapper.find('.config__sync').text()).toContain('Sincronizar ahora');
 
-    await wrapper.find('.config__back').trigger('click');
-    expect(wrapper.find('.home__name').exists()).toBe(true);
-  });
-
-  it('no muestra el engranaje de configuración en la cabecera de plantas', async () => {
-    const wrapper = mount(App);
-    await wrapper.find('.home__cta').trigger('click');
-
-    const headerGear = wrapper.findAll('.app__header .btn-icon').find((b) => b.text() === '⚙️');
-    expect(headerGear).toBeUndefined();
-    expect(wrapper.find('.app__header-spacer').exists()).toBe(true);
+    await wrapper.find('.tabbar__plantas').trigger('click');
+    expect(wrapper.find('.plant-list').exists()).toBe(true);
   });
 });

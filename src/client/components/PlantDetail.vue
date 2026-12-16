@@ -4,6 +4,8 @@ import type { PlantaLocal, PlanCuidadoLocal, AtencionLocal } from '../store';
 import type { CuidadoFormValue, TipoAtencion } from '../model';
 import { TIPOS_ATENCION } from '../model';
 import { estadoCuidado, type ColorSemaforo } from '../../domain/semaforo';
+import { ICONOS, LABELS, estados, textoPlazo } from '../cuidado';
+import FotoImg from './FotoImg.vue';
 
 const props = defineProps<{
   planta: PlantaLocal;
@@ -16,14 +18,9 @@ const emit = defineEmits<{
   (e: 'add-cariñito'): void;
   (e: 'edit-cariñito', atencionId: string): void;
   (e: 'back'): void;
+  (e: 'edit'): void;
+  (e: 'care', tipo: TipoAtencion): void;
 }>();
-
-const LABELS: Record<TipoAtencion, string> = {
-  riego: 'Riego',
-  cambio_tierra: 'Cambio de tierra',
-  fertilizante: 'Fertilizante',
-  poda: 'Poda',
-};
 
 const DEFAULTS: Record<TipoAtencion, { frecuenciaDias: number; diasAntelacionAviso: number }> = {
   riego: { frecuenciaDias: 7, diasAntelacionAviso: 3 },
@@ -103,6 +100,11 @@ function estadoDe(c: CuidadoItem): ColorSemaforo {
   return estadoCuidado(ultimaAtencionDe(c.tipo), c.frecuenciaDias, c.diasAntelacionAviso, new Date());
 }
 
+const plazos = computed(() => {
+  const item = { planta: props.planta, cuidados: props.cuidados, atenciones: props.atenciones };
+  return new Map(estados(item).map((e) => [e.tipo, textoPlazo(e.dias)]));
+});
+
 function abrirPicker() {
   const siguiente = tiposRestantes.value[0];
   if (!siguiente) return;
@@ -148,11 +150,14 @@ function formatearFecha(iso: string): string {
 </script>
 
 <template>
-  <section class="plant-detail">
-    <button class="btn btn-ghost back" type="button" @click="emit('back')">← Volver</button>
+  <section class="plant-detail view-enter">
+    <div class="plant-detail__bar">
+      <button class="btn btn-ghost back" type="button" @click="emit('back')">← Volver</button>
+      <button class="btn btn-ghost plant-detail__edit" type="button" @click="emit('edit')">✏️ Editar</button>
+    </div>
 
     <header class="plant-detail__header">
-      <img v-if="planta.fotoPortada" :src="planta.fotoPortada" class="plant-detail__cover" alt="" />
+      <FotoImg v-if="planta.fotoPortada" :src="planta.fotoPortada" class="plant-detail__cover" />
       <h1>{{ planta.nombre }}</h1>
       <p v-if="planta.especie" class="plant-detail__especie">{{ planta.especie }}</p>
       <p v-if="planta.descripcion" class="plant-detail__descripcion">{{ planta.descripcion }}</p>
@@ -167,7 +172,10 @@ function formatearFecha(iso: string): string {
           :aria-expanded="estaExpandido(c.tipo) ? 'true' : 'false'"
           @click="alternarExpansion(c.tipo)"
         >
-          <span class="cuidado-item__tipo">{{ LABELS[c.tipo] }}</span>
+          <span class="cuidado-item__tipo">
+            {{ ICONOS[c.tipo] }} {{ LABELS[c.tipo] }}
+            <span class="cuidado-item__plazo">{{ plazos.get(c.tipo) }}</span>
+          </span>
           <span
             class="cuidado-item__estado"
             :data-estado="estadoDe(c)"
@@ -175,6 +183,15 @@ function formatearFecha(iso: string): string {
             role="img"
           >{{ ESTADO_EMOJI[estadoDe(c)] }}</span>
           <span class="cuidado-item__flecha" aria-hidden="true">{{ estaExpandido(c.tipo) ? '▼' : '▶' }}</span>
+        </button>
+
+        <button
+          class="btn btn-secondary cuidado-item__hecho"
+          type="button"
+          :aria-label="`Marcar ${LABELS[c.tipo]} como hecho hoy`"
+          @click="emit('care', c.tipo)"
+        >
+          ✓ Hecho hoy
         </button>
 
         <div v-if="estaExpandido(c.tipo)" class="cuidado-item__body">
@@ -235,15 +252,15 @@ function formatearFecha(iso: string): string {
       <button class="btn btn-primary cuidado-picker__save" type="button" @click="agregarCuidado">Agregar</button>
     </div>
 
-    <button class="btn btn-primary cariñito-add" type="button" @click="emit('add-cariñito')">+ Cariñito del día</button>
+    <button class="btn btn-primary cariñito-add" type="button" @click="emit('add-cariñito')">+ Cariñito con foto o nota</button>
 
-    <h2>Cariñitos</h2>
+    <h2>Historial</h2>
     <ol class="cariñitos">
       <li v-for="a in cariñitos" :key="a.id" class="cariñito-item">
         <button class="cariñito-item__main" type="button" @click="emit('edit-cariñito', a.id)">
           <span class="cariñito-item__tipo">{{ LABELS[a.tipoAtencion as TipoAtencion] ?? a.tipoAtencion }}</span>
           <time :datetime="a.fecha">{{ formatearFecha(a.fecha) }}</time>
-          <img v-if="a.foto" :src="a.foto" alt="" />
+          <FotoImg v-if="a.foto" :src="a.foto" />
           <p v-if="a.notas">{{ a.notas }}</p>
         </button>
       </li>

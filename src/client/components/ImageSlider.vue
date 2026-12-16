@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { SlideImage } from '../model';
+import FotoImg from './FotoImg.vue';
 
 const props = defineProps<{ images: SlideImage[] }>();
 
@@ -22,12 +23,25 @@ function prev() {
 function next() {
   select(index.value + 1);
 }
+
+const UMBRAL_SWIPE = 40;
+let inicioX = 0;
+
+function onTouchStart(e: TouchEvent) {
+  inicioX = e.touches[0]?.clientX ?? 0;
+}
+
+function onTouchEnd(e: TouchEvent) {
+  const dx = (e.changedTouches[0]?.clientX ?? inicioX) - inicioX;
+  if (dx <= -UMBRAL_SWIPE) next();
+  else if (dx >= UMBRAL_SWIPE) prev();
+}
 </script>
 
 <template>
   <div class="image-slider">
-    <div class="image-slider__main">
-      <img
+    <div class="image-slider__main" @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
+      <FotoImg
         v-if="current"
         :src="current.ruta"
         :alt="current.label ?? ''"
@@ -58,7 +72,7 @@ function next() {
           :aria-label="img.label ?? `Imagen ${i + 1}`"
           @click="select(i)"
         >
-          <img :src="img.rutaThumb" :alt="img.label ?? ''" />
+          <FotoImg :src="img.rutaThumb" :alt="img.label ?? ''" />
         </button>
       </div>
       <button
